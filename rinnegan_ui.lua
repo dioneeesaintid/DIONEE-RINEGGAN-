@@ -1,5 +1,6 @@
 --// ============================================================
---// RINNEGAN UI LIBRARY — DUAL EYE EDITION (RINNEGAN / SHARINGAN)
+--// RINNEGAN UI LIBRARY — MULTI-EYE EDITION
+--// Eyes: Rinnegan | Itachi MS | 3-Tomoe | Sasuke EMS | Madara EMS
 --// Repo: dioneeesaintid/DIONEE-RINEGGAN-
 --// File: rinnegan_ui.lua
 --// ============================================================
@@ -17,12 +18,11 @@ local LocalPlayer = Players.LocalPlayer
 local RinneganUI = {}
 RinneganUI.__index = RinneganUI
 
---// Safe GUI Parent (Delta & mobile/PC executors)
+--// Safe GUI Parent
 local GuiParent = (pcall(function() return gethui() end) and gethui())
     or (pcall(function() return CoreGui.Name end) and CoreGui)
     or LocalPlayer:WaitForChild("PlayerGui")
 
---// Cleanup old instances
 for _, name in ipairs({ "DioneRinneganIntro", "DioneRinneganHub", "DioneeRinegganGUI" }) do
     local old = GuiParent:FindFirstChild(name)
     if old then old:Destroy() end
@@ -79,6 +79,15 @@ local PALETTES = {
         DangerBg   = Color3.fromHex("#2E080E"),
     },
 }
+
+local EYE_TYPES = {
+    "Rinnegan",
+    "Itachi MS",
+    "3-Tomoe",
+    "Sasuke EMS",
+    "Madara EMS",
+}
+RinneganUI.EyeTypes = EYE_TYPES
 
 local T = {}
 for k, v in pairs(PALETTES.Rinnegan) do T[k] = v end
@@ -286,123 +295,243 @@ local function drawIcon(parent, iconType, color, sizePx)
     return wrap
 end
 
---// Dual Eye Builder (Rinnegan + Itachi Bloody Mangekyō Sharingan layers)
-local function buildDualEye(parent, sizePx, withTomoe)
+--// ============================================================
+--// MULTI-EYE BUILDER (Crisp Anime Sharingan + Rinnegan Designs)
+--// ============================================================
+local function buildMultiEye(parent, sizePx, withTomoe, initialType)
     local eye = Instance.new("Frame")
-    eye.Name = "DualEye"
+    eye.Name = "MultiEye"
     eye.Size = UDim2.fromOffset(sizePx, sizePx)
     eye.Position = UDim2.fromScale(0.5, 0.5)
     eye.AnchorPoint = Vector2.new(0.5, 0.5)
     eye.BackgroundColor3 = PALETTES.Rinnegan.EyeCore
     eye.BorderSizePixel = 0
+    eye.ClipsDescendants = true
     eye.Parent = parent
 
     addCorner(eye, math.ceil(sizePx))
-    local glow = addStroke(eye, PALETTES.Rinnegan.AccentSoft, math.max(1.1, sizePx * 0.02), 0.15)
+    local glow = addStroke(eye, PALETTES.Rinnegan.AccentSoft, math.max(1.2, sizePx * 0.025), 0.15)
 
     local grad = Instance.new("UIGradient")
-    grad.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, PALETTES.Rinnegan.EyeLight),
-        ColorSequenceKeypoint.new(0.55, PALETTES.Rinnegan.EyeCore),
-        ColorSequenceKeypoint.new(1, Color3.fromHex("#2B1145")),
-    })
     grad.Rotation = 45
     grad.Parent = eye
 
-    -- Rinnegan rings
-    local rings = {}
-    for _, ratio in ipairs({ 0.81, 0.63, 0.45, 0.27 }) do
+    -- Dark outer iris rim (adds depth for all eyes)
+    local outerRim = Instance.new("Frame")
+    outerRim.Size = UDim2.fromOffset(math.floor(sizePx * 0.94), math.floor(sizePx * 0.94))
+    outerRim.Position = UDim2.fromScale(0.5, 0.5)
+    outerRim.AnchorPoint = Vector2.new(0.5, 0.5)
+    outerRim.BackgroundTransparency = 1
+    outerRim.Parent = eye
+    addCorner(outerRim, math.ceil(sizePx))
+    addStroke(outerRim, Color3.fromHex("#0B0004"), math.max(1.2, sizePx * 0.045), 0.18)
+
+    local function newLayer(name)
+        local f = Instance.new("Frame")
+        f.Name = name
+        f.Size = UDim2.fromScale(1, 1)
+        f.BackgroundTransparency = 1
+        f.Visible = false
+        f.Parent = eye
+        return f
+    end
+
+    --// 1. RINNEGAN LAYER
+    local rinLayer = newLayer("Rinnegan")
+    for _, ratio in ipairs({ 0.80, 0.62, 0.44, 0.26 }) do
         local rSize = math.max(4, math.floor(sizePx * ratio))
         local ring = Instance.new("Frame")
         ring.Size = UDim2.fromOffset(rSize, rSize)
         ring.Position = UDim2.fromScale(0.5, 0.5)
         ring.AnchorPoint = Vector2.new(0.5, 0.5)
         ring.BackgroundTransparency = 1
-        ring.Parent = eye
+        ring.Parent = rinLayer
         addCorner(ring, rSize)
-        local rs = addStroke(ring, PALETTES.Rinnegan.EyeRing, math.max(1.0, sizePx * 0.017), 0.08)
-        table.insert(rings, rs)
+        addStroke(ring, Color3.fromHex("#0D0718"), math.max(1.0, sizePx * 0.018), 0.08)
     end
-
-    -- Rinnegan pupil
-    local pSize = math.max(3, math.floor(sizePx * 0.11))
-    local pupil = Instance.new("Frame")
-    pupil.Size = UDim2.fromOffset(pSize, pSize)
-    pupil.Position = UDim2.fromScale(0.5, 0.5)
-    pupil.AnchorPoint = Vector2.new(0.5, 0.5)
-    pupil.BackgroundColor3 = Color3.fromHex("#090412")
-    pupil.BorderSizePixel = 0
-    pupil.Parent = eye
-    addCorner(pupil, pSize)
-
-    -- Rinnegan tomoe
-    local tomoeDots = {}
+    local rPupil = Instance.new("Frame")
+    local rp = math.max(3, math.floor(sizePx * 0.11))
+    rPupil.Size = UDim2.fromOffset(rp, rp)
+    rPupil.Position = UDim2.fromScale(0.5, 0.5)
+    rPupil.AnchorPoint = Vector2.new(0.5, 0.5)
+    rPupil.BackgroundColor3 = Color3.fromHex("#090412")
+    rPupil.BorderSizePixel = 0
+    rPupil.Parent = rinLayer
+    addCorner(rPupil, rp)
     if withTomoe then
-        local function createTomoe(radiusRatio, count, angleOffset)
-            local radius = sizePx * radiusRatio
-            local dotSize = math.max(2, math.floor(sizePx * 0.055))
-            for i = 1, count do
-                local angle = math.rad((360 / count) * (i - 1) + angleOffset)
+        for _, cfg in ipairs({ { 0.22, -90 }, { 0.31, 90 } }) do
+            local radius = sizePx * cfg[1]
+            local ds = math.max(2, math.floor(sizePx * 0.055))
+            for i = 1, 3 do
+                local ang = math.rad(120 * (i - 1) + cfg[2])
                 local dot = Instance.new("Frame")
-                dot.Size = UDim2.fromOffset(dotSize, dotSize)
+                dot.Size = UDim2.fromOffset(ds, ds)
                 dot.AnchorPoint = Vector2.new(0.5, 0.5)
-                dot.Position = UDim2.new(0.5, math.cos(angle) * radius, 0.5, math.sin(angle) * radius)
+                dot.Position = UDim2.new(0.5, math.cos(ang) * radius, 0.5, math.sin(ang) * radius)
                 dot.BackgroundColor3 = Color3.fromHex("#090412")
                 dot.BorderSizePixel = 0
-                dot.Parent = eye
-                addCorner(dot, dotSize)
-                table.insert(tomoeDots, dot)
+                dot.Parent = rinLayer
+                addCorner(dot, ds)
             end
         end
-        createTomoe(0.22, 3, -90)
-        createTomoe(0.31, 3, 90)
     end
 
-    -- Itachi Bloody Mangekyō Sharingan Layer (hidden when Rinnegan is active)
-    local sharinganGroup = Instance.new("Frame")
-    sharinganGroup.Name = "ItachiSharingan"
-    sharinganGroup.Size = UDim2.fromScale(1, 1)
-    sharinganGroup.BackgroundTransparency = 1
-    sharinganGroup.Visible = false
-    sharinganGroup.Parent = eye
+    --// 2. ITACHI MANGEKYŌ SHARINGAN (Clean curved 3-blade pinwheel)
+    local itachiLayer = newLayer("Itachi MS")
+    -- Deep black inner circle that connects the 3 blades
+    local itCenter = Instance.new("Frame")
+    local ic = math.max(4, math.floor(sizePx * 0.66))
+    itCenter.Size = UDim2.fromOffset(ic, ic)
+    itCenter.Position = UDim2.fromScale(0.5, 0.5)
+    itCenter.AnchorPoint = Vector2.new(0.5, 0.5)
+    itCenter.BackgroundColor3 = Color3.fromHex("#080002")
+    itCenter.BorderSizePixel = 0
+    itCenter.Parent = itachiLayer
+    addCorner(itCenter, ic)
 
-    -- Dark crimson outer blood ring
-    local bloodRing = Instance.new("Frame")
-    bloodRing.Size = UDim2.fromOffset(math.floor(sizePx * 0.88), math.floor(sizePx * 0.88))
-    bloodRing.Position = UDim2.fromScale(0.5, 0.5)
-    bloodRing.AnchorPoint = Vector2.new(0.5, 0.5)
-    bloodRing.BackgroundTransparency = 1
-    bloodRing.Parent = sharinganGroup
-    addCorner(bloodRing, math.ceil(sizePx))
-    addStroke(bloodRing, Color3.fromHex("#1A0004"), math.max(1.5, sizePx * 0.045), 0.1)
-
-    -- 3 curved-style Mangekyō blades
+    -- 3 crimson crescent cutouts create razor-sharp curved pinwheel blades!
     for i = 0, 2 do
-        local ang = i * 120 - 90
-        local rad = math.rad(ang)
-        local arm = Instance.new("Frame")
-        arm.Size = UDim2.fromOffset(math.max(3, sizePx * 0.22), math.max(5, sizePx * 0.44))
-        arm.AnchorPoint = Vector2.new(0.5, 0.5)
-        arm.Position = UDim2.new(0.5, math.cos(rad) * (sizePx * 0.19), 0.5, math.sin(rad) * (sizePx * 0.19))
-        arm.Rotation = ang + 115
-        arm.BackgroundColor3 = Color3.fromHex("#090002")
-        arm.BorderSizePixel = 0
-        arm.Parent = sharinganGroup
-        addCorner(arm, math.ceil(sizePx * 0.22))
+        local ang = math.rad(i * 120 - 30)
+        local cutSize = math.max(4, math.floor(sizePx * 0.44))
+        local cut = Instance.new("Frame")
+        cut.Size = UDim2.fromOffset(cutSize, cutSize)
+        cut.AnchorPoint = Vector2.new(0.5, 0.5)
+        cut.Position = UDim2.new(0.5, math.cos(ang) * (sizePx * 0.25), 0.5, math.sin(ang) * (sizePx * 0.25))
+        cut.BackgroundColor3 = Color3.fromHex("#C8102E")
+        cut.BorderSizePixel = 0
+        cut.Parent = itachiLayer
+        addCorner(cut, cutSize)
+    end
+    -- Glowing crimson pupil dot
+    local itPupil = Instance.new("Frame")
+    local ip = math.max(3, math.floor(sizePx * 0.14))
+    itPupil.Size = UDim2.fromOffset(ip, ip)
+    itPupil.Position = UDim2.fromScale(0.5, 0.5)
+    itPupil.AnchorPoint = Vector2.new(0.5, 0.5)
+    itPupil.BackgroundColor3 = Color3.fromHex("#FF1E2D")
+    itPupil.BorderSizePixel = 0
+    itPupil.Parent = itachiLayer
+    addCorner(itPupil, ip)
+
+    --// 3. 3-TOMOE SHARINGAN
+    local tomoeLayer = newLayer("3-Tomoe")
+    local tRing = Instance.new("Frame")
+    local trSize = math.floor(sizePx * 0.62)
+    tRing.Size = UDim2.fromOffset(trSize, trSize)
+    tRing.Position = UDim2.fromScale(0.5, 0.5)
+    tRing.AnchorPoint = Vector2.new(0.5, 0.5)
+    tRing.BackgroundTransparency = 1
+    tRing.Parent = tomoeLayer
+    addCorner(tRing, trSize)
+    addStroke(tRing, Color3.fromHex("#090002"), math.max(1.2, sizePx * 0.032), 0)
+
+    local tPupil = Instance.new("Frame")
+    local tp = math.max(3, math.floor(sizePx * 0.16))
+    tPupil.Size = UDim2.fromOffset(tp, tp)
+    tPupil.Position = UDim2.fromScale(0.5, 0.5)
+    tPupil.AnchorPoint = Vector2.new(0.5, 0.5)
+    tPupil.BackgroundColor3 = Color3.fromHex("#090002")
+    tPupil.BorderSizePixel = 0
+    tPupil.Parent = tomoeLayer
+    addCorner(tPupil, tp)
+
+    for i = 0, 2 do
+        local ang = math.rad(i * 120 - 90)
+        local ds = math.max(4, math.floor(sizePx * 0.15))
+        local dot = Instance.new("Frame")
+        dot.Size = UDim2.fromOffset(ds, ds)
+        dot.AnchorPoint = Vector2.new(0.5, 0.5)
+        dot.Position = UDim2.new(0.5, math.cos(ang) * (sizePx * 0.31), 0.5, math.sin(ang) * (sizePx * 0.31))
+        dot.BackgroundColor3 = Color3.fromHex("#090002")
+        dot.BorderSizePixel = 0
+        dot.Parent = tomoeLayer
+        addCorner(dot, ds)
     end
 
-    -- Red glowing center dot inside Sharingan
-    local redCenter = Instance.new("Frame")
-    redCenter.Size = UDim2.fromOffset(math.max(3, sizePx * 0.14), math.max(3, sizePx * 0.14))
-    redCenter.Position = UDim2.fromScale(0.5, 0.5)
-    redCenter.AnchorPoint = Vector2.new(0.5, 0.5)
-    redCenter.BackgroundColor3 = Color3.fromHex("#FF1E1E")
-    redCenter.BorderSizePixel = 0
-    redCenter.Parent = sharinganGroup
-    addCorner(redCenter, math.ceil(sizePx))
+    --// 4. SASUKE ETERNAL MANGEKYŌ (6-Point Star Atom)
+    local sasukeLayer = newLayer("Sasuke EMS")
+    local sBg = Instance.new("Frame")
+    sBg.Size = UDim2.fromOffset(math.floor(sizePx * 0.72), math.floor(sizePx * 0.72))
+    sBg.Position = UDim2.fromScale(0.5, 0.5)
+    sBg.AnchorPoint = Vector2.new(0.5, 0.5)
+    sBg.BackgroundColor3 = Color3.fromHex("#090002")
+    sBg.BorderSizePixel = 0
+    sBg.Parent = sasukeLayer
+    addCorner(sBg, math.ceil(sizePx))
 
-    local function setEyeMode(isRinnegan)
-        if isRinnegan then
+    for i = 0, 2 do
+        local bar = Instance.new("Frame")
+        bar.Size = UDim2.fromOffset(math.floor(sizePx * 0.24), math.floor(sizePx * 0.68))
+        bar.Position = UDim2.fromScale(0.5, 0.5)
+        bar.AnchorPoint = Vector2.new(0.5, 0.5)
+        bar.Rotation = i * 60
+        bar.BackgroundTransparency = 1
+        bar.Parent = sasukeLayer
+        addCorner(bar, math.ceil(sizePx * 0.2))
+        addStroke(bar, Color3.fromHex("#FF1E2D"), math.max(1.3, sizePx * 0.045), 0)
+    end
+    local sDot = Instance.new("Frame")
+    local sd = math.max(3, math.floor(sizePx * 0.14))
+    sDot.Size = UDim2.fromOffset(sd, sd)
+    sDot.Position = UDim2.fromScale(0.5, 0.5)
+    sDot.AnchorPoint = Vector2.new(0.5, 0.5)
+    sDot.BackgroundColor3 = Color3.fromHex("#090002")
+    sDot.BorderSizePixel = 0
+    sDot.Parent = sasukeLayer
+    addCorner(sDot, sd)
+
+    --// 5. MADARA ETERNAL MANGEKYŌ (Interlocked Rings + Blades)
+    local madaraLayer = newLayer("Madara EMS")
+    for i = 0, 2 do
+        local ang = math.rad(i * 120 - 90)
+        local rSize = math.floor(sizePx * 0.42)
+        local mr = Instance.new("Frame")
+        mr.Size = UDim2.fromOffset(rSize, rSize)
+        mr.AnchorPoint = Vector2.new(0.5, 0.5)
+        mr.Position = UDim2.new(0.5, math.cos(ang) * (sizePx * 0.16), 0.5, math.sin(ang) * (sizePx * 0.16))
+        mr.BackgroundTransparency = 1
+        mr.Parent = madaraLayer
+        addCorner(mr, rSize)
+        addStroke(mr, Color3.fromHex("#090002"), math.max(1.5, sizePx * 0.055), 0)
+    end
+    local mDot = Instance.new("Frame")
+    local md = math.max(3, math.floor(sizePx * 0.16))
+    mDot.Size = UDim2.fromOffset(md, md)
+    mDot.Position = UDim2.fromScale(0.5, 0.5)
+    mDot.AnchorPoint = Vector2.new(0.5, 0.5)
+    mDot.BackgroundColor3 = Color3.fromHex("#FF1E2D")
+    mDot.BorderSizePixel = 0
+    mDot.Parent = madaraLayer
+    addCorner(mDot, md)
+    addStroke(mDot, Color3.fromHex("#090002"), math.max(1, sizePx * 0.03), 0)
+
+    -- Specular glass shine (subtle anime gloss on all eyes)
+    local shine = Instance.new("Frame")
+    local sh = math.max(2, math.floor(sizePx * 0.16))
+    shine.Size = UDim2.fromOffset(sh, math.max(2, math.floor(sizePx * 0.10)))
+    shine.Position = UDim2.new(0.28, 0, 0.24, 0)
+    shine.Rotation = -30
+    shine.BackgroundColor3 = Color3.fromHex("#FFFFFF")
+    shine.BackgroundTransparency = 0.68
+    shine.BorderSizePixel = 0
+    shine.ZIndex = 5
+    shine.Parent = eye
+    addCorner(shine, sh)
+
+    local layers = {
+        ["Rinnegan"]   = rinLayer,
+        ["Itachi MS"]  = itachiLayer,
+        ["3-Tomoe"]    = tomoeLayer,
+        ["Sasuke EMS"] = sasukeLayer,
+        ["Madara EMS"] = madaraLayer,
+    }
+
+    local function setType(eyeType)
+        local isRin = (eyeType == "Rinnegan")
+        for name, lyr in pairs(layers) do
+            lyr.Visible = (name == eyeType)
+        end
+        if isRin then
             eye.BackgroundColor3 = PALETTES.Rinnegan.EyeCore
             glow.Color = PALETTES.Rinnegan.AccentSoft
             grad.Color = ColorSequence.new({
@@ -410,32 +539,23 @@ local function buildDualEye(parent, sizePx, withTomoe)
                 ColorSequenceKeypoint.new(0.55, PALETTES.Rinnegan.EyeCore),
                 ColorSequenceKeypoint.new(1, Color3.fromHex("#2B1145")),
             })
-            for _, rs in ipairs(rings) do rs.Transparency = 0.08 end
-            pupil.Visible = true
-            for _, dot in ipairs(tomoeDots) do dot.Visible = true end
-            sharinganGroup.Visible = false
         else
-            eye.BackgroundColor3 = Color3.fromHex("#B91C1C")
+            eye.BackgroundColor3 = Color3.fromHex("#C8102E")
             glow.Color = Color3.fromHex("#FF4D4D")
             grad.Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.fromHex("#FF2E2E")),
-                ColorSequenceKeypoint.new(0.55, Color3.fromHex("#991B1B")),
-                ColorSequenceKeypoint.new(1, Color3.fromHex("#2A0308")),
+                ColorSequenceKeypoint.new(0, Color3.fromHex("#FF2A3C")),
+                ColorSequenceKeypoint.new(0.60, Color3.fromHex("#B91C1C")),
+                ColorSequenceKeypoint.new(1, Color3.fromHex("#3B040A")),
             })
-            for _, rs in ipairs(rings) do rs.Transparency = 1 end
-            pupil.Visible = false
-            for _, dot in ipairs(tomoeDots) do dot.Visible = false end
-            sharinganGroup.Visible = true
         end
     end
+
+    setType(initialType or "Rinnegan")
 
     return {
         Frame = eye,
         Glow = glow,
-        Rings = rings,
-        Pupil = pupil,
-        Tomoe = tomoeDots,
-        SetMode = setEyeMode,
+        SetType = setType,
     }
 end
 
@@ -470,13 +590,7 @@ function RinneganUI.PlayIntro(titleText, subtitleText, gameName)
     EyeHolder.BackgroundTransparency = 1
     EyeHolder.Parent = Container
 
-    local eyeObj = buildDualEye(EyeHolder, 138, true)
-    local Eye = eyeObj.Frame
-    Eye.BackgroundTransparency = 1
-    eyeObj.Glow.Transparency = 1
-    eyeObj.Pupil.BackgroundTransparency = 1
-    for _, rs in ipairs(eyeObj.Rings) do rs.Transparency = 1 end
-    for _, dot in ipairs(eyeObj.Tomoe) do dot.BackgroundTransparency = 1 end
+    local eyeObj = buildMultiEye(EyeHolder, 138, true, "Rinnegan")
 
     local Title = Instance.new("TextLabel")
     Title.Size = UDim2.new(1, 0, 0, 32)
@@ -507,7 +621,6 @@ function RinneganUI.PlayIntro(titleText, subtitleText, gameName)
     BarBg.Position = UDim2.fromScale(0.5, 0.89)
     BarBg.AnchorPoint = Vector2.new(0.5, 0.5)
     BarBg.BackgroundColor3 = Color3.fromHex("#1F1536")
-    BarBg.BackgroundTransparency = 1
     BarBg.BorderSizePixel = 0
     BarBg.Parent = Container
     addCorner(BarBg, 99)
@@ -525,61 +638,34 @@ function RinneganUI.PlayIntro(titleText, subtitleText, gameName)
     Status.AnchorPoint = Vector2.new(0.5, 0.5)
     Status.BackgroundTransparency = 1
     Status.Font = Enum.Font.Gotham
-    Status.Text = "Awakening Rinnegan... 0%"
+    Status.Text = "Awakening... 0%"
     Status.TextColor3 = PALETTES.Rinnegan.SubText
     Status.TextSize = 11.5
-    Status.TextTransparency = 1
     Status.Parent = Container
 
-    TweenService:Create(Backdrop, TweenInfo.new(0.3), { BackgroundTransparency = 0.05 }):Play()
-    TweenService:Create(Eye, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-        BackgroundTransparency = 0.04,
-        Size = UDim2.fromOffset(146, 146),
-    }):Play()
-    TweenService:Create(eyeObj.Glow, TweenInfo.new(0.4), { Transparency = 0.14 }):Play()
-    TweenService:Create(eyeObj.Pupil, TweenInfo.new(0.35), { BackgroundTransparency = 0 }):Play()
-    for _, rs in ipairs(eyeObj.Rings) do TweenService:Create(rs, TweenInfo.new(0.4), { Transparency = 0.08 }):Play() end
-    for _, dot in ipairs(eyeObj.Tomoe) do TweenService:Create(dot, TweenInfo.new(0.45), { BackgroundTransparency = 0 }):Play() end
-    TweenService:Create(Title, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
-    TweenService:Create(SubTitle, TweenInfo.new(0.45), { TextTransparency = 0 }):Play()
-    TweenService:Create(BarBg, TweenInfo.new(0.35), { BackgroundTransparency = 0 }):Play()
-    TweenService:Create(Status, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
+    TweenService:Create(Backdrop, TweenInfo.new(0.28), { BackgroundTransparency = 0.05 }):Play()
+    TweenService:Create(Title, TweenInfo.new(0.32), { TextTransparency = 0 }):Play()
+    TweenService:Create(SubTitle, TweenInfo.new(0.38), { TextTransparency = 0 }):Play()
 
     local spinning = true
     local spinConn = RunService.RenderStepped:Connect(function(dt)
-        if spinning then
-            Eye.Rotation = (Eye.Rotation + 48 * dt) % 360
-        end
+        if spinning then eyeObj.Frame.Rotation = (eyeObj.Frame.Rotation + 48 * dt) % 360 end
     end)
 
-    local steps = {
-        { pct = 0.30, msg = "Scanning: " .. (gameName or "Game"), wait = 0.25 },
-        { pct = 0.65, msg = "Loading Rinnegan UI... 65%", wait = 0.25 },
-        { pct = 1.00, msg = "Complete Awakening", wait = 0.28 },
-    }
-    for _, step in ipairs(steps) do
+    for _, step in ipairs({
+        { pct = 0.35, msg = "Scanning: " .. (gameName or "Game"), wait = 0.25 },
+        { pct = 0.72, msg = "Loading Multi-Eye UI... 72%", wait = 0.25 },
+        { pct = 1.00, msg = "Complete Awakening", wait = 0.25 },
+    }) do
         Status.Text = step.msg
-        TweenService:Create(BarFill, TweenInfo.new(step.wait, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            Size = UDim2.fromScale(step.pct, 1),
-        }):Play()
+        TweenService:Create(BarFill, TweenInfo.new(step.wait), { Size = UDim2.fromScale(step.pct, 1) }):Play()
         task.wait(step.wait)
     end
 
     spinning = false
     spinConn:Disconnect()
-
-    TweenService:Create(Backdrop, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
-    TweenService:Create(Eye, TweenInfo.new(0.3), { BackgroundTransparency = 1, Size = UDim2.fromOffset(175, 175) }):Play()
-    TweenService:Create(eyeObj.Glow, TweenInfo.new(0.25), { Transparency = 1 }):Play()
-    TweenService:Create(eyeObj.Pupil, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-    for _, rs in ipairs(eyeObj.Rings) do TweenService:Create(rs, TweenInfo.new(0.25), { Transparency = 1 }):Play() end
-    for _, dot in ipairs(eyeObj.Tomoe) do TweenService:Create(dot, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play() end
-    TweenService:Create(Title, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
-    TweenService:Create(SubTitle, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
-    TweenService:Create(BarBg, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-    TweenService:Create(BarFill, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-    TweenService:Create(Status, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
-    task.wait(0.36)
+    TweenService:Create(Backdrop, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+    task.wait(0.32)
     IntroGui:Destroy()
 end
 
@@ -598,7 +684,9 @@ function RinneganUI:CreateWindow(opts)
 
     local win = setmetatable({
         Running = true,
-        RinneganMode = true, -- ON = Rinnegan (Purple), OFF = Itachi Sharingan (Red)
+        EyeIndex = 1,
+        EyeType = "Rinnegan",
+        RinneganMode = true,
         BlinkEnabled = true,
         GameInfo = gameInfo,
         Executor = executorName,
@@ -615,18 +703,10 @@ function RinneganUI:CreateWindow(opts)
         _themeGrad = {},
     }, RinneganUI)
 
-    local function regBg(obj, key)
-        table.insert(win._themeBg, { obj = obj, key = key })
-    end
-    local function regStroke(obj, key)
-        table.insert(win._themeStroke, { obj = obj, key = key })
-    end
-    local function regText(obj, key)
-        table.insert(win._themeText, { obj = obj, key = key })
-    end
-    local function regGrad(obj, topKey, botKey)
-        table.insert(win._themeGrad, { obj = obj, topKey = topKey, botKey = botKey })
-    end
+    local function regBg(obj, key) table.insert(win._themeBg, { obj = obj, key = key }) end
+    local function regStroke(obj, key) table.insert(win._themeStroke, { obj = obj, key = key }) end
+    local function regText(obj, key) table.insert(win._themeText, { obj = obj, key = key }) end
+    local function regGrad(obj, topKey, botKey) table.insert(win._themeGrad, { obj = obj, topKey = topKey, botKey = botKey }) end
 
     local ScreenGui = Instance.new("ScreenGui")
     ScreenGui.Name = "DioneRinneganHub"
@@ -638,11 +718,7 @@ function RinneganUI:CreateWindow(opts)
 
     local function getAutoScale()
         local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-        if vp.X < 720 or vp.Y < 450 then
-            return 0.78
-        elseif vp.X < 940 then
-            return 0.90
-        end
+        if vp.X < 720 or vp.Y < 450 then return 0.78 elseif vp.X < 940 then return 0.90 end
         return 1.0
     end
 
@@ -664,7 +740,6 @@ function RinneganUI:CreateWindow(opts)
         local toast = Instance.new("Frame")
         toast.Size = UDim2.new(1, 0, 0, 52)
         toast.BackgroundColor3 = T.DockBg
-        toast.BackgroundTransparency = 0.02
         toast.BorderSizePixel = 0
         toast.Parent = ToastHolder
         addCorner(toast, 10)
@@ -716,12 +791,10 @@ function RinneganUI:CreateWindow(opts)
 
     --// Floating Pill Dock
     local Dock = Instance.new("Frame")
-    Dock.Name = "DioneDock"
     Dock.Size = UDim2.fromOffset(238, 44)
     Dock.Position = UDim2.new(0.5, 0, 0, 14)
     Dock.AnchorPoint = Vector2.new(0.5, 0)
     Dock.BackgroundColor3 = T.DockBg
-    Dock.BackgroundTransparency = 0.02
     Dock.BorderSizePixel = 0
     Dock.Visible = false
     Dock.ZIndex = 20
@@ -729,9 +802,7 @@ function RinneganUI:CreateWindow(opts)
     addCorner(Dock, 99)
     local DockGrad = addCardGradient(Dock, T.CardTop, T.DockBg, 90)
     local DockStroke = addStroke(Dock, T.Accent, 1.4, 0.25)
-    regBg(Dock, "DockBg")
-    regStroke(DockStroke, "Accent")
-    regGrad(DockGrad, "CardTop", "DockBg")
+    regBg(Dock, "DockBg"); regStroke(DockStroke, "Accent"); regGrad(DockGrad, "CardTop", "DockBg")
 
     local dockEyeWrap = Instance.new("Frame")
     dockEyeWrap.Size = UDim2.fromOffset(28, 28)
@@ -739,7 +810,7 @@ function RinneganUI:CreateWindow(opts)
     dockEyeWrap.AnchorPoint = Vector2.new(0, 0.5)
     dockEyeWrap.BackgroundTransparency = 1
     dockEyeWrap.Parent = Dock
-    local dockEye = buildDualEye(dockEyeWrap, 26, false)
+    local dockEye = buildMultiEye(dockEyeWrap, 26, false, "Rinnegan")
     table.insert(win._eyes, { obj = dockEye, speed = 28 })
 
     local dockTitle = Instance.new("TextLabel")
@@ -800,36 +871,24 @@ function RinneganUI:CreateWindow(opts)
         b.Parent = Dock
         addCorner(b, 99)
         local st = addStroke(b, T.Border, 1, 0.35)
-        regBg(b, "CardHover")
-        regStroke(st, "Border")
+        regBg(b, "CardHover"); regStroke(st, "Border")
         drawIcon(b, iconType, T.AccentSoft, 13)
-        b.MouseEnter:Connect(function()
-            TweenService:Create(b, TweenInfo.new(0.14), { BackgroundColor3 = T.ActiveTab }):Play()
-            st.Color = T.AccentSoft
-        end)
-        b.MouseLeave:Connect(function()
-            TweenService:Create(b, TweenInfo.new(0.14), { BackgroundColor3 = T.CardHover }):Play()
-            st.Color = T.Border
-        end)
         b.MouseButton1Click:Connect(cb)
         return b
     end
 
     --// Main Frame
     local MainFrame = Instance.new("Frame")
-    MainFrame.Name = "MainFrame"
     MainFrame.Size = UDim2.fromOffset(660, 434)
     MainFrame.Position = UDim2.fromScale(0.5, 0.5)
     MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
     MainFrame.BackgroundColor3 = T.BgMain
-    MainFrame.BackgroundTransparency = 0.02
     MainFrame.BorderSizePixel = 0
     MainFrame.ClipsDescendants = true
     MainFrame.Parent = ScreenGui
     addCorner(MainFrame, 16)
     local MainGrad = addCardGradient(MainFrame, T.CardTop, T.BgMain, 135)
-    regBg(MainFrame, "BgMain")
-    regGrad(MainGrad, "CardTop", "BgMain")
+    regBg(MainFrame, "BgMain"); regGrad(MainGrad, "CardTop", "BgMain")
 
     local MainScale = Instance.new("UIScale")
     MainScale.Scale = getAutoScale()
@@ -856,8 +915,7 @@ function RinneganUI:CreateWindow(opts)
     Sidebar.ZIndex = 2
     Sidebar.Parent = MainFrame
     local SideGrad = addCardGradient(Sidebar, T.CardTop, T.Sidebar, 180)
-    regBg(Sidebar, "Sidebar")
-    regGrad(SideGrad, "CardTop", "Sidebar")
+    regBg(Sidebar, "Sidebar"); regGrad(SideGrad, "CardTop", "Sidebar")
 
     local SidebarLine = Instance.new("Frame")
     SidebarLine.Size = UDim2.new(0, 1, 1, 0)
@@ -878,7 +936,7 @@ function RinneganUI:CreateWindow(opts)
     BrandEyeWrap.AnchorPoint = Vector2.new(0, 0.5)
     BrandEyeWrap.BackgroundTransparency = 1
     BrandEyeWrap.Parent = BrandArea
-    local brandEye = buildDualEye(BrandEyeWrap, 36, false)
+    local brandEye = buildMultiEye(BrandEyeWrap, 36, false, "Rinnegan")
     table.insert(win._eyes, { obj = brandEye, speed = 20 })
 
     local BrandTitle = Instance.new("TextLabel")
@@ -926,8 +984,7 @@ function RinneganUI:CreateWindow(opts)
     SideAvatarWrap.Parent = Sidebar
     addCorner(SideAvatarWrap, 99)
     local AvatarStroke = addStroke(SideAvatarWrap, T.BorderGlow, 1.8, 0.25)
-    regBg(SideAvatarWrap, "Card")
-    regStroke(AvatarStroke, "BorderGlow")
+    regBg(SideAvatarWrap, "Card"); regStroke(AvatarStroke, "BorderGlow")
 
     local SideAvatarImg = Instance.new("ImageLabel")
     SideAvatarImg.Size = UDim2.new(1, -4, 1, -4)
@@ -953,8 +1010,7 @@ function RinneganUI:CreateWindow(opts)
     KeyCap.Parent = HintRow
     addCorner(KeyCap, 5)
     local KeyStroke = addStroke(KeyCap, T.Border, 1, 0.2)
-    regBg(KeyCap, "Card")
-    regStroke(KeyStroke, "Border")
+    regBg(KeyCap, "Card"); regStroke(KeyStroke, "Border")
 
     local KeyCapLbl = Instance.new("TextLabel")
     KeyCapLbl.Size = UDim2.fromScale(1, 1)
@@ -978,14 +1034,13 @@ function RinneganUI:CreateWindow(opts)
     HintText.Parent = HintRow
     regText(HintText, "Muted")
 
-    --// TopBar (FIXED SPACING — NO OVERLAP!)
+    --// TopBar (FIXED CLEAN SPACING)
     local TopBar = Instance.new("Frame")
     TopBar.Size = UDim2.new(1, -178, 0, 52)
     TopBar.Position = UDim2.new(0, 178, 0, 0)
     TopBar.BackgroundTransparency = 1
     TopBar.ZIndex = 2
     TopBar.Parent = MainFrame
-
     makeDraggable(TopBar, MainFrame)
     makeDraggable(BrandArea, MainFrame)
 
@@ -1001,7 +1056,6 @@ function RinneganUI:CreateWindow(opts)
     PageTitle.Parent = TopBar
     regText(PageTitle, "Text")
 
-    -- Right-aligned controls with clean 10px spacing (AnchorPoint 1, 0.5 for ALL)
     local CloseBtn = Instance.new("TextButton")
     CloseBtn.Size = UDim2.fromOffset(26, 26)
     CloseBtn.Position = UDim2.new(1, -16, 0.5, 0)
@@ -1013,13 +1067,12 @@ function RinneganUI:CreateWindow(opts)
     CloseBtn.Parent = TopBar
     addCorner(CloseBtn, 99)
     local CloseStroke = addStroke(CloseBtn, T.Border, 1, 0.25)
-    regBg(CloseBtn, "Card")
-    regStroke(CloseStroke, "Border")
+    regBg(CloseBtn, "Card"); regStroke(CloseStroke, "Border")
     drawIcon(CloseBtn, "close", T.SubText, 11)
 
     local MinBtn = Instance.new("TextButton")
     MinBtn.Size = UDim2.fromOffset(26, 26)
-    MinBtn.Position = UDim2.new(1, -52, 0.5, 0) -- 10px clean gap left of CloseBtn
+    MinBtn.Position = UDim2.new(1, -52, 0.5, 0)
     MinBtn.AnchorPoint = Vector2.new(1, 0.5)
     MinBtn.BackgroundColor3 = T.Card
     MinBtn.Text = ""
@@ -1028,14 +1081,12 @@ function RinneganUI:CreateWindow(opts)
     MinBtn.Parent = TopBar
     addCorner(MinBtn, 99)
     local MinStroke = addStroke(MinBtn, T.Border, 1, 0.25)
-    regBg(MinBtn, "Card")
-    regStroke(MinStroke, "Border")
+    regBg(MinBtn, "Card"); regStroke(MinStroke, "Border")
     drawIcon(MinBtn, "chevron_up", T.SubText, 12)
 
-    -- Rinnegan / Itachi Sharingan Theme Switch
     local ModeSwitch = Instance.new("TextButton")
     ModeSwitch.Size = UDim2.fromOffset(38, 20)
-    ModeSwitch.Position = UDim2.new(1, -90, 0.5, 0) -- 12px gap left of MinBtn
+    ModeSwitch.Position = UDim2.new(1, -90, 0.5, 0)
     ModeSwitch.AnchorPoint = Vector2.new(1, 0.5)
     ModeSwitch.BackgroundColor3 = T.Accent
     ModeSwitch.Text = ""
@@ -1056,11 +1107,11 @@ function RinneganUI:CreateWindow(opts)
 
     local HeaderEyeWrap = Instance.new("Frame")
     HeaderEyeWrap.Size = UDim2.fromOffset(26, 26)
-    HeaderEyeWrap.Position = UDim2.new(1, -138, 0.5, 0) -- 10px gap left of ModeSwitch
+    HeaderEyeWrap.Position = UDim2.new(1, -138, 0.5, 0)
     HeaderEyeWrap.AnchorPoint = Vector2.new(1, 0.5)
     HeaderEyeWrap.BackgroundTransparency = 1
     HeaderEyeWrap.Parent = TopBar
-    local headerEye = buildDualEye(HeaderEyeWrap, 24, false)
+    local headerEye = buildMultiEye(HeaderEyeWrap, 24, false, "Rinnegan")
     table.insert(win._eyes, { obj = headerEye, speed = 24 })
 
     local HeaderLine = Instance.new("Frame")
@@ -1080,11 +1131,13 @@ function RinneganUI:CreateWindow(opts)
     PagesHolder.ZIndex = 2
     PagesHolder.Parent = MainFrame
 
-    --// Apply Theme (Purple Rinnegan <-> Red Itachi Sharingan)
+    --// Apply Eye Type & Theme
     local EyeTitleLbl, EyeSubLbl
-    local function applyTheme(isRinnegan)
-        win.RinneganMode = isRinnegan
-        local pal = isRinnegan and PALETTES.Rinnegan or PALETTES.Sharingan
+    local function applyEyeType(eyeType)
+        win.EyeType = eyeType
+        local isRin = (eyeType == "Rinnegan")
+        win.RinneganMode = isRin
+        local pal = isRin and PALETTES.Rinnegan or PALETTES.Sharingan
         for k, v in pairs(pal) do T[k] = v end
 
         for _, item in ipairs(win._themeBg) do
@@ -1111,31 +1164,43 @@ function RinneganUI:CreateWindow(opts)
             end
         end
         for _, e in ipairs(win._eyes) do
-            e.obj.SetMode(isRinnegan)
+            e.obj.SetType(eyeType)
         end
 
         TweenService:Create(ModeKnob, TweenInfo.new(0.18), {
-            Position = isRinnegan and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+            Position = isRin and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
         }):Play()
 
-        if EyeTitleLbl then
-            EyeTitleLbl.Text = isRinnegan and "Rinnegan" or "Itachi Sharingan"
-        end
+        if EyeTitleLbl then EyeTitleLbl.Text = eyeType end
         if EyeSubLbl then
-            EyeSubLbl.Text = isRinnegan and "Complete Awakening" or "Bloody Mangekyō"
+            EyeSubLbl.Text = isRin and "Complete Awakening" or "Crimson Dōjutsu"
         end
     end
 
+    function win:SetEyeType(eyeType)
+        applyEyeType(eyeType)
+    end
+
+    function win:CycleEyeType()
+        win.EyeIndex = (win.EyeIndex % #EYE_TYPES) + 1
+        applyEyeType(EYE_TYPES[win.EyeIndex])
+        return EYE_TYPES[win.EyeIndex]
+    end
+
     ModeSwitch.MouseButton1Click:Connect(function()
-        applyTheme(not win.RinneganMode)
+        if win.RinneganMode then
+            win.EyeIndex = 2
+            applyEyeType("Itachi MS")
+        else
+            win.EyeIndex = 1
+            applyEyeType("Rinnegan")
+        end
     end)
 
     function win:SelectTab(name)
         win.CurrentTab = name
         PageTitle.Text = name
-        for k, page in pairs(win.Pages) do
-            page.Visible = (k == name)
-        end
+        for k, page in pairs(win.Pages) do page.Visible = (k == name) end
         for k, data in pairs(win.TabButtons) do
             local active = (k == name)
             TweenService:Create(data.btn, TweenInfo.new(0.16), {
@@ -1154,21 +1219,14 @@ function RinneganUI:CreateWindow(opts)
         if tabName and win.Pages[tabName] then win:SelectTab(tabName) end
         local target = getAutoScale()
         MainScale.Scale = target * 0.94
-        TweenService:Create(MainScale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            Scale = target,
-        }):Play()
+        TweenService:Create(MainScale, TweenInfo.new(0.2), { Scale = target }):Play()
     end
 
-    function win:Minimize()
-        MainFrame.Visible = false
-        Dock.Visible = true
-    end
+    function win:Minimize() MainFrame.Visible = false; Dock.Visible = true end
 
     function win:Destroy()
         win.Running = false
-        for _, c in ipairs(win._conns) do
-            if c and c.Disconnect then c:Disconnect() end
-        end
+        for _, c in ipairs(win._conns) do if c and c.Disconnect then c:Disconnect() end end
         if win.OnUnload then pcall(win.OnUnload) end
         ScreenGui:Destroy()
     end
@@ -1248,22 +1306,6 @@ function RinneganUI:CreateWindow(opts)
         lbl.TextXAlignment = Enum.TextXAlignment.Left
         lbl.Parent = btn
 
-        btn.MouseEnter:Connect(function()
-            if win.CurrentTab ~= name then
-                TweenService:Create(btn, TweenInfo.new(0.14), {
-                    BackgroundColor3 = T.CardHover,
-                    BackgroundTransparency = 0.35,
-                }):Play()
-            end
-        end)
-        btn.MouseLeave:Connect(function()
-            if win.CurrentTab ~= name then
-                TweenService:Create(btn, TweenInfo.new(0.14), {
-                    BackgroundTransparency = 1,
-                }):Play()
-            end
-        end)
-
         local page = Instance.new("ScrollingFrame")
         page.Size = UDim2.fromScale(1, 1)
         page.BackgroundTransparency = 1
@@ -1282,14 +1324,21 @@ function RinneganUI:CreateWindow(opts)
 
         win.Pages[name] = page
         win.TabButtons[name] = { btn = btn, label = lbl, stroke = st, accent = leftBar }
-
-        btn.MouseButton1Click:Connect(function()
-            win:SelectTab(name)
-        end)
+        btn.MouseButton1Click:Connect(function() win:SelectTab(name) end)
 
         local tab = { Page = page, _order = 0 }
 
-        function tab:AddInfoCard(title, initialVal)
+        function tab:AddSpacer(height)
+            tab._order += 1
+            local sp = Instance.new("Frame")
+            sp.Size = UDim2.new(1, -6, 0, height or 14)
+            sp.BackgroundTransparency = 1
+            sp.LayoutOrder = tab._order
+            sp.Parent = page
+            return sp
+        end
+
+        function tab:AddInfoCard(title, initialVal, eyeType)
             tab._order += 1
             local card = Instance.new("Frame")
             card.Size = UDim2.new(1, -6, 0, 52)
@@ -1300,13 +1349,23 @@ function RinneganUI:CreateWindow(opts)
             addCorner(card, 11)
             local cg = addCardGradient(card, T.CardTop, T.Card, 90)
             local cs = addStroke(card, T.BorderGlow, 1, 0.35)
-            regBg(card, "Card")
-            regGrad(cg, "CardTop", "Card")
-            regStroke(cs, "BorderGlow")
+            regBg(card, "Card"); regGrad(cg, "CardTop", "Card"); regStroke(cs, "BorderGlow")
+
+            local textX = 15
+            if eyeType then
+                local ew = Instance.new("Frame")
+                ew.Size = UDim2.fromOffset(30, 30)
+                ew.Position = UDim2.new(0, 12, 0.5, 0)
+                ew.AnchorPoint = Vector2.new(0, 0.5)
+                ew.BackgroundTransparency = 1
+                ew.Parent = card
+                buildMultiEye(ew, 28, false, eyeType)
+                textX = 52
+            end
 
             local tLabel = Instance.new("TextLabel")
-            tLabel.Size = UDim2.new(1, -28, 0, 15)
-            tLabel.Position = UDim2.new(0, 15, 0, 9)
+            tLabel.Size = UDim2.new(1, -(textX + 14), 0, 15)
+            tLabel.Position = UDim2.new(0, textX, 0, 9)
             tLabel.BackgroundTransparency = 1
             tLabel.Font = Enum.Font.GothamBold
             tLabel.Text = title
@@ -1317,8 +1376,8 @@ function RinneganUI:CreateWindow(opts)
             regText(tLabel, "AccentSoft")
 
             local vLabel = Instance.new("TextLabel")
-            vLabel.Size = UDim2.new(1, -28, 0, 20)
-            vLabel.Position = UDim2.new(0, 15, 0, 25)
+            vLabel.Size = UDim2.new(1, -(textX + 14), 0, 20)
+            vLabel.Position = UDim2.new(0, textX, 0, 25)
             vLabel.BackgroundTransparency = 1
             vLabel.Font = Enum.Font.GothamBold
             vLabel.Text = tostring(initialVal or "")
@@ -1348,9 +1407,7 @@ function RinneganUI:CreateWindow(opts)
             addCorner(card, 11)
             local cg = addCardGradient(card, T.CardTop, T.Card, 90)
             local cs = addStroke(card, T.Border, 1, 0.22)
-            regBg(card, "Card")
-            regGrad(cg, "CardTop", "Card")
-            regStroke(cs, "Border")
+            regBg(card, "Card"); regGrad(cg, "CardTop", "Card"); regStroke(cs, "Border")
 
             local tLabel = Instance.new("TextLabel")
             tLabel.Size = UDim2.new(1, -74, 0, 18)
@@ -1398,9 +1455,7 @@ function RinneganUI:CreateWindow(opts)
 
             local function setState(newVal)
                 state = newVal
-                TweenService:Create(sw, TweenInfo.new(0.16), {
-                    BackgroundColor3 = state and T.Accent or T.ActiveTab,
-                }):Play()
+                TweenService:Create(sw, TweenInfo.new(0.16), { BackgroundColor3 = state and T.Accent or T.ActiveTab }):Play()
                 TweenService:Create(knob, TweenInfo.new(0.16), {
                     Position = state and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
                 }):Play()
@@ -1409,94 +1464,6 @@ function RinneganUI:CreateWindow(opts)
 
             sw.MouseButton1Click:Connect(function() setState(not state) end)
             return { Card = card, Set = function(_, v) setState(v) end }
-        end
-
-        function tab:AddSlider(title, minVal, maxVal, defaultVal, callback)
-            tab._order += 1
-            local current = defaultVal
-            local card = Instance.new("Frame")
-            card.Size = UDim2.new(1, -6, 0, 62)
-            card.BackgroundColor3 = T.Card
-            card.BorderSizePixel = 0
-            card.LayoutOrder = tab._order
-            card.Parent = page
-            addCorner(card, 11)
-            local cg = addCardGradient(card, T.CardTop, T.Card, 90)
-            local cs = addStroke(card, T.Border, 1, 0.22)
-            regBg(card, "Card")
-            regGrad(cg, "CardTop", "Card")
-            regStroke(cs, "Border")
-
-            local tLabel = Instance.new("TextLabel")
-            tLabel.Size = UDim2.new(0.7, 0, 0, 18)
-            tLabel.Position = UDim2.new(0, 15, 0, 10)
-            tLabel.BackgroundTransparency = 1
-            tLabel.Font = Enum.Font.GothamBold
-            tLabel.Text = title
-            tLabel.TextColor3 = T.Text
-            tLabel.TextSize = 12.5
-            tLabel.TextXAlignment = Enum.TextXAlignment.Left
-            tLabel.Parent = card
-            regText(tLabel, "Text")
-
-            local vLabel = Instance.new("TextLabel")
-            vLabel.Size = UDim2.new(0.25, 0, 0, 18)
-            vLabel.Position = UDim2.new(0.75, -15, 0, 10)
-            vLabel.BackgroundTransparency = 1
-            vLabel.Font = Enum.Font.GothamBold
-            vLabel.Text = tostring(current)
-            vLabel.TextColor3 = T.AccentSoft
-            vLabel.TextSize = 12.5
-            vLabel.TextXAlignment = Enum.TextXAlignment.Right
-            vLabel.Parent = card
-            regText(vLabel, "AccentSoft")
-
-            local track = Instance.new("Frame")
-            track.Size = UDim2.new(1, -30, 0, 6)
-            track.Position = UDim2.new(0, 15, 0, 41)
-            track.BackgroundColor3 = T.ActiveTab
-            track.BorderSizePixel = 0
-            track.Parent = card
-            addCorner(track, 99)
-            regBg(track, "ActiveTab")
-
-            local fill = Instance.new("Frame")
-            fill.Size = UDim2.fromScale(math.clamp((current - minVal) / (maxVal - minVal), 0, 1), 1)
-            fill.BackgroundColor3 = T.Accent
-            fill.BorderSizePixel = 0
-            fill.Parent = track
-            addCorner(fill, 99)
-            regBg(fill, "Accent")
-
-            local dragging = false
-            local function updateInput(input)
-                local rel = math.clamp((input.Position.X - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
-                current = math.floor(minVal + (maxVal - minVal) * rel + 0.5)
-                fill.Size = UDim2.fromScale(rel, 1)
-                vLabel.Text = tostring(current)
-                if callback then callback(current) end
-            end
-
-            track.InputBegan:Connect(function(input)
-                if input.UserInputType == Enum.UserInputType.MouseButton1
-                    or input.UserInputType == Enum.UserInputType.Touch then
-                    dragging = true
-                    updateInput(input)
-                end
-            end)
-            table.insert(win._conns, UserInputService.InputChanged:Connect(function(input)
-                if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
-                    or input.UserInputType == Enum.UserInputType.Touch) then
-                    updateInput(input)
-                end
-            end))
-            table.insert(win._conns, UserInputService.InputEnded:Connect(function(input)
-                if input.UserInputType == Enum.UserInputType.MouseButton1
-                    or input.UserInputType == Enum.UserInputType.Touch then
-                    dragging = false
-                end
-            end))
-            return card
         end
 
         function tab:AddButton(title, desc, callback, style)
@@ -1517,8 +1484,7 @@ function RinneganUI:CreateWindow(opts)
             local bg = addCardGradient(btn, topCol, botCol, 90)
             local st = addStroke(btn, strokeCol, 1, 0.22)
             if style ~= "danger" then
-                regBg(btn, "Card")
-                regGrad(bg, "CardTop", "Card")
+                regBg(btn, "Card"); regGrad(bg, "CardTop", "Card")
                 regStroke(st, (style == "glow") and "BorderGlow" or "Border")
             end
 
@@ -1548,9 +1514,7 @@ function RinneganUI:CreateWindow(opts)
 
             btn.MouseEnter:Connect(function() st.Transparency = 0.05 end)
             btn.MouseLeave:Connect(function() st.Transparency = 0.22 end)
-            btn.MouseButton1Click:Connect(function()
-                if callback then callback(tLabel, dLabel) end
-            end)
+            btn.MouseButton1Click:Connect(function() if callback then callback(tLabel, dLabel) end end)
             return btn, tLabel, dLabel
         end
 
@@ -1571,9 +1535,7 @@ function RinneganUI:CreateWindow(opts)
     addCorner(HeroCard, 12)
     local hg = addCardGradient(HeroCard, T.CardTop, T.Card, 15)
     local hs = addStroke(HeroCard, T.BorderGlow, 1, 0.42)
-    regBg(HeroCard, "Card")
-    regGrad(hg, "CardTop", "Card")
-    regStroke(hs, "BorderGlow")
+    regBg(HeroCard, "Card"); regGrad(hg, "CardTop", "Card"); regStroke(hs, "BorderGlow")
 
     local HeroAvatar = Instance.new("ImageLabel")
     HeroAvatar.Size = UDim2.fromOffset(44, 44)
@@ -1604,7 +1566,7 @@ function RinneganUI:CreateWindow(opts)
     WelcomeSub.Position = UDim2.new(0, 70, 0, 38)
     WelcomeSub.BackgroundTransparency = 1
     WelcomeSub.Font = Enum.Font.Gotham
-    WelcomeSub.Text = "Welcome to " .. hubTitle .. " — Rinnegan Edition."
+    WelcomeSub.Text = "Welcome to " .. hubTitle .. " — Multi-Eye Edition."
     WelcomeSub.TextColor3 = T.SubText
     WelcomeSub.TextSize = 11.5
     WelcomeSub.TextXAlignment = Enum.TextXAlignment.Left
@@ -1617,124 +1579,39 @@ function RinneganUI:CreateWindow(opts)
     HeroEyeWrap.AnchorPoint = Vector2.new(0.5, 0.5)
     HeroEyeWrap.BackgroundTransparency = 1
     HeroEyeWrap.Parent = HeroCard
-    local heroEye = buildDualEye(HeroEyeWrap, 90, false)
-    heroEye.Frame.BackgroundTransparency = 0.58
-    heroEye.Glow.Transparency = 0.58
+    local heroEye = buildMultiEye(HeroEyeWrap, 90, false, "Rinnegan")
+    heroEye.Frame.BackgroundTransparency = 0.55
+    heroEye.Glow.Transparency = 0.55
     table.insert(win._eyes, { obj = heroEye, speed = -14 })
-
-    local SysLbl = Instance.new("TextLabel")
-    SysLbl.Size = UDim2.new(1, -6, 0, 14)
-    SysLbl.BackgroundTransparency = 1
-    SysLbl.Font = Enum.Font.GothamBold
-    SysLbl.Text = "SYSTEM INFO"
-    SysLbl.TextColor3 = T.AccentSoft
-    SysLbl.TextSize = 10
-    SysLbl.TextXAlignment = Enum.TextXAlignment.Left
-    SysLbl.LayoutOrder = 2
-    SysLbl.Parent = HomePage
-    regText(SysLbl, "AccentSoft")
-
-    local StatsGrid = Instance.new("Frame")
-    StatsGrid.Size = UDim2.new(1, -6, 0, 174)
-    StatsGrid.BackgroundTransparency = 1
-    StatsGrid.LayoutOrder = 3
-    StatsGrid.Parent = HomePage
-
-    local GridLayout = Instance.new("UIGridLayout")
-    GridLayout.CellSize = UDim2.new(0.488, 0, 0, 52)
-    GridLayout.CellPadding = UDim2.new(0.024, 0, 0, 8)
-    GridLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    GridLayout.Parent = StatsGrid
-
-    local function makeStatCard(iconType, label, initialVal, order)
-        local card = Instance.new("Frame")
-        card.BackgroundColor3 = T.Card
-        card.BorderSizePixel = 0
-        card.LayoutOrder = order
-        card.Parent = StatsGrid
-        addCorner(card, 11)
-        local cg = addCardGradient(card, T.CardTop, T.Card, 90)
-        local cs = addStroke(card, T.Border, 1, 0.22)
-        regBg(card, "Card")
-        regGrad(cg, "CardTop", "Card")
-        regStroke(cs, "Border")
-
-        local iconCircle = Instance.new("Frame")
-        iconCircle.Size = UDim2.fromOffset(30, 30)
-        iconCircle.Position = UDim2.new(0, 11, 0.5, 0)
-        iconCircle.AnchorPoint = Vector2.new(0, 0.5)
-        iconCircle.BackgroundColor3 = T.ActiveTab
-        iconCircle.BorderSizePixel = 0
-        iconCircle.Parent = card
-        addCorner(iconCircle, 99)
-        local is = addStroke(iconCircle, T.Border, 1, 0.2)
-        regBg(iconCircle, "ActiveTab")
-        regStroke(is, "Border")
-        drawIcon(iconCircle, iconType, T.AccentSoft, 14)
-
-        local l = Instance.new("TextLabel")
-        l.Size = UDim2.new(1, -54, 0, 14)
-        l.Position = UDim2.new(0, 49, 0, 9)
-        l.BackgroundTransparency = 1
-        l.Font = Enum.Font.Gotham
-        l.Text = label
-        l.TextColor3 = T.SubText
-        l.TextSize = 10
-        l.TextXAlignment = Enum.TextXAlignment.Left
-        l.Parent = card
-        regText(l, "SubText")
-
-        local v = Instance.new("TextLabel")
-        v.Size = UDim2.new(1, -54, 0, 20)
-        v.Position = UDim2.new(0, 49, 0, 23)
-        v.BackgroundTransparency = 1
-        v.Font = Enum.Font.GothamBold
-        v.Text = initialVal
-        v.TextColor3 = T.Text
-        v.TextSize = 12.5
-        v.TextTruncate = Enum.TextTruncate.AtEnd
-        v.TextXAlignment = Enum.TextXAlignment.Left
-        v.Parent = card
-        regText(v, "Text")
-
-        return v
-    end
-
-    local fpsVal     = makeStatCard("fps", "FPS", "60", 1)
-    local pingVal    = makeStatCard("ping", "Ping", "-- ms", 2)
-    makeStatCard("exec", "Executor", executorName, 3)
-    makeStatCard("game", "Game", gameInfo.Name, 4)
-    local playersVal = makeStatCard("players", "Players", #Players:GetPlayers() .. " / " .. Players.MaxPlayers, 5)
-    local sessionVal = makeStatCard("clock", "Session", "0:00:00", 6)
 
     local EyeLbl = Instance.new("TextLabel")
     EyeLbl.Size = UDim2.new(1, -6, 0, 14)
     EyeLbl.BackgroundTransparency = 1
     EyeLbl.Font = Enum.Font.GothamBold
-    EyeLbl.Text = "EYE STATUS"
+    EyeLbl.Text = "EYE STATUS (TAP TO CYCLE)"
     EyeLbl.TextColor3 = T.AccentSoft
     EyeLbl.TextSize = 10
     EyeLbl.TextXAlignment = Enum.TextXAlignment.Left
-    EyeLbl.LayoutOrder = 4
+    EyeLbl.LayoutOrder = 2
     EyeLbl.Parent = HomePage
     regText(EyeLbl, "AccentSoft")
 
-    local EyeCard = Instance.new("Frame")
+    local EyeCard = Instance.new("TextButton")
     EyeCard.Size = UDim2.new(1, -6, 0, 84)
     EyeCard.BackgroundColor3 = T.Card
+    EyeCard.Text = ""
+    EyeCard.AutoButtonColor = false
     EyeCard.BorderSizePixel = 0
     EyeCard.ClipsDescendants = true
-    EyeCard.LayoutOrder = 5
+    EyeCard.LayoutOrder = 3
     EyeCard.Parent = HomePage
     addCorner(EyeCard, 12)
     local eg = addCardGradient(EyeCard, T.CardTop, T.Card, 90)
     local es = addStroke(EyeCard, T.BorderGlow, 1.2, 0.35)
-    regBg(EyeCard, "Card")
-    regGrad(eg, "CardTop", "Card")
-    regStroke(es, "BorderGlow")
+    regBg(EyeCard, "Card"); regGrad(eg, "CardTop", "Card"); regStroke(es, "BorderGlow")
 
     EyeTitleLbl = Instance.new("TextLabel")
-    EyeTitleLbl.Size = UDim2.fromOffset(140, 20)
+    EyeTitleLbl.Size = UDim2.fromOffset(150, 20)
     EyeTitleLbl.Position = UDim2.new(0, 16, 0, 22)
     EyeTitleLbl.BackgroundTransparency = 1
     EyeTitleLbl.Font = Enum.Font.GothamBold
@@ -1746,7 +1623,7 @@ function RinneganUI:CreateWindow(opts)
     regText(EyeTitleLbl, "Text")
 
     EyeSubLbl = Instance.new("TextLabel")
-    EyeSubLbl.Size = UDim2.fromOffset(140, 16)
+    EyeSubLbl.Size = UDim2.fromOffset(150, 16)
     EyeSubLbl.Position = UDim2.new(0, 16, 0, 42)
     EyeSubLbl.BackgroundTransparency = 1
     EyeSubLbl.Font = Enum.Font.Gotham
@@ -1769,34 +1646,17 @@ function RinneganUI:CreateWindow(opts)
     local mainEyeGlow = addStroke(EyeFrame, T.AccentSoft, 1.8, 0.25)
     regStroke(mainEyeGlow, "AccentSoft")
 
-    local centerEye = buildDualEye(EyeFrame, 60, true)
+    local centerEye = buildMultiEye(EyeFrame, 60, true, "Rinnegan")
     table.insert(win._eyes, { obj = centerEye, speed = 26 })
 
-    local TopLid = Instance.new("Frame")
-    TopLid.Size = UDim2.new(1, 0, 0, 0)
-    TopLid.BackgroundColor3 = T.CardTop
-    TopLid.BorderSizePixel = 0
-    TopLid.ZIndex = 6
-    TopLid.Parent = EyeFrame
-    regBg(TopLid, "CardTop")
+    EyeCard.MouseButton1Click:Connect(function()
+        local newType = win:CycleEyeType()
+        win:Notify(hubTitle, "Eye switched to: " .. newType, 1.8)
+    end)
 
-    local BotLid = Instance.new("Frame")
-    BotLid.Size = UDim2.new(1, 0, 0, 0)
-    BotLid.Position = UDim2.new(0, 0, 1, 0)
-    BotLid.AnchorPoint = Vector2.new(0, 1)
-    BotLid.BackgroundColor3 = T.Card
-    BotLid.BorderSizePixel = 0
-    BotLid.ZIndex = 6
-    BotLid.Parent = EyeFrame
-    regBg(BotLid, "Card")
-
-    --// Animations & Telemetry
-    local startTime = os.clock()
-    local frames = 0
+    --// Animations
     local pulseT = 0
-
     table.insert(win._conns, RunService.RenderStepped:Connect(function(dt)
-        frames += 1
         pulseT += dt
         for _, e in ipairs(win._eyes) do
             e.obj.Frame.Rotation = (e.obj.Frame.Rotation + e.speed * dt) % 360
@@ -1806,43 +1666,6 @@ function RinneganUI:CreateWindow(opts)
         DockStroke.Transparency = glowAlpha
         mainEyeGlow.Transparency = glowAlpha
     end))
-
-    task.spawn(function()
-        while win.Running do
-            task.wait(math.random(26, 44) / 10)
-            if not win.Running then break end
-            if win.BlinkEnabled and MainFrame.Visible and HomePage.Visible then
-                TweenService:Create(TopLid, TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-                    Size = UDim2.new(1, 0, 0.52, 0),
-                }):Play()
-                TweenService:Create(BotLid, TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-                    Size = UDim2.new(1, 0, 0.52, 0),
-                }):Play()
-                task.wait(0.13)
-                TweenService:Create(TopLid, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                    Size = UDim2.new(1, 0, 0, 0),
-                }):Play()
-                TweenService:Create(BotLid, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                    Size = UDim2.new(1, 0, 0, 0),
-                }):Play()
-            end
-        end
-    end)
-
-    task.spawn(function()
-        while win.Running do
-            local fps = frames
-            frames = 0
-            local ping = 0
-            pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
-            local elapsed = math.floor(os.clock() - startTime)
-            fpsVal.Text = tostring(fps)
-            pingVal.Text = tostring(ping) .. " ms"
-            playersVal.Text = #Players:GetPlayers() .. " / " .. Players.MaxPlayers
-            sessionVal.Text = string.format("%d:%02d:%02d", math.floor(elapsed / 3600), math.floor((elapsed % 3600) / 60), elapsed % 60)
-            task.wait(1)
-        end
-    end)
 
     table.insert(win._conns, UserInputService.InputBegan:Connect(function(input, gp)
         if not gp and input.KeyCode == Enum.KeyCode.RightControl then
