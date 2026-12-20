@@ -228,7 +228,7 @@ return {
         "Recipe Book","Cookbook","Chalkboard","Calendar","Thermos","Flask","Lunchbox","Bento Box","Cereal Dispenser","Wine Rack",
         "Egg Timer","Milk Frother","French Press","Tea Infuser","Cheese Knife","Cheese Board","Lemon Squeezer","Citrus Reamer","Nutcracker","Lobster Cracker",
     },
-}
+    
 --// Batch 3 — 200 words each (common + unique picks)
     ["colors"] = {
         "Red","Blue","Green","Yellow","Purple","Orange","Pink","Black","White","Gray",
