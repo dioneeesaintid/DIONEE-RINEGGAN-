@@ -1,6 +1,7 @@
 --// ============================================================
---// RINNEGAN UI LIBRARY — MULTI-EYE + SYSTEM STATS EDITION
+--// RINNEGAN UI LIBRARY — FINAL MULTI-EYE + SFX EDITION
 --// Eyes: Rinnegan | Itachi MS | 3-Tomoe | Sasuke EMS | Madara EMS
+--// Audio: Sharingan sound on Intro, Pop-up, and Eye Cycle
 --// Repo: dioneeesaintid/DIONEE-RINEGGAN-
 --// File: rinnegan_ui.lua
 --// ============================================================
@@ -11,12 +12,36 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Stats = game:GetService("Stats")
 local MarketplaceService = game:GetService("MarketplaceService")
+local SoundService = game:GetService("SoundService")
 local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer
 
 local RinneganUI = {}
 RinneganUI.__index = RinneganUI
+
+--// Configurable Sharingan Sound IDs (replace with your favorite Roblox Audio ID anytime)
+RinneganUI.Sounds = {
+    IntroAwaken  = "rbxassetid://9125402735",  -- Deep activation whoosh/pulse
+    SharinganSFX = "rbxassetid://9125402735",  -- Eye pop-up / cycle sound
+    Volume       = 0.85,
+}
+
+local function playSFX(soundId, pitch, vol)
+    task.spawn(function()
+        pcall(function()
+            local s = Instance.new("Sound")
+            s.SoundId = soundId or RinneganUI.Sounds.SharinganSFX
+            s.Volume = vol or RinneganUI.Sounds.Volume
+            s.PlaybackSpeed = pitch or 1.0
+            s.Parent = SoundService
+            s:Play()
+            task.delay(3.5, function()
+                if s and s.Parent then s:Destroy() end
+            end)
+        end)
+    end)
+end
 
 --// Safe GUI Parent
 local GuiParent = (pcall(function() return gethui() end) and gethui())
@@ -545,8 +570,10 @@ local function buildMultiEye(parent, sizePx, withTomoe, initialType)
     return { Frame = eye, Glow = glow, SetType = setType }
 end
 
---// Intro Animation
+--// Intro Animation (with Sharingan Sound + Eye Cycle!)
 function RinneganUI.PlayIntro(titleText, subtitleText, gameName)
+    playSFX(RinneganUI.Sounds.IntroAwaken, 0.92, 0.9)
+
     local IntroGui = Instance.new("ScreenGui")
     IntroGui.Name = "DioneRinneganIntro"
     IntroGui.IgnoreGuiInset = true
@@ -635,14 +662,17 @@ function RinneganUI.PlayIntro(titleText, subtitleText, gameName)
 
     local spinning = true
     local spinConn = RunService.RenderStepped:Connect(function(dt)
-        if spinning then eyeObj.Frame.Rotation = (eyeObj.Frame.Rotation + 48 * dt) % 360 end
+        if spinning then eyeObj.Frame.Rotation = (eyeObj.Frame.Rotation + 72 * dt) % 360 end
     end)
 
     for _, step in ipairs({
-        { pct = 0.35, msg = "Scanning: " .. (gameName or "Game"), wait = 0.25 },
-        { pct = 0.72, msg = "Loading Multi-Eye UI... 72%", wait = 0.25 },
-        { pct = 1.00, msg = "Complete Awakening", wait = 0.25 },
+        { eye = "3-Tomoe",    pct = 0.25, pitch = 1.05, msg = "Scanning: " .. (gameName or "Game"), wait = 0.28 },
+        { eye = "Itachi MS",  pct = 0.55, pitch = 1.15, msg = "Awakening Mangekyō... 55%", wait = 0.28 },
+        { eye = "Sasuke EMS", pct = 0.80, pitch = 1.25, msg = "Loading Multi-Eye UI... 80%", wait = 0.26 },
+        { eye = "Rinnegan",   pct = 1.00, pitch = 0.95, msg = "Complete Awakening", wait = 0.28 },
     }) do
+        eyeObj.SetType(step.eye)
+        playSFX(RinneganUI.Sounds.SharinganSFX, step.pitch, 0.65)
         Status.Text = step.msg
         TweenService:Create(BarFill, TweenInfo.new(step.wait), { Size = UDim2.fromScale(step.pct, 1) }):Play()
         task.wait(step.wait)
@@ -673,7 +703,6 @@ function RinneganUI:CreateWindow(opts)
         EyeIndex = 1,
         EyeType = "Rinnegan",
         RinneganMode = true,
-        BlinkEnabled = true,
         GameInfo = gameInfo,
         Executor = executorName,
         Pages = {},
@@ -1020,7 +1049,7 @@ function RinneganUI:CreateWindow(opts)
     HintText.Parent = HintRow
     regText(HintText, "Muted")
 
-    --// TopBar
+    -- TopBar
     local TopBar = Instance.new("Frame")
     TopBar.Size = UDim2.new(1, -178, 0, 52)
     TopBar.Position = UDim2.new(0, 178, 0, 0)
@@ -1117,9 +1146,9 @@ function RinneganUI:CreateWindow(opts)
     PagesHolder.ZIndex = 2
     PagesHolder.Parent = MainFrame
 
-    --// Apply Eye Type & Theme
+    -- Apply Eye Type & Theme (+ Sound)
     local EyeTitleLbl, EyeSubLbl
-    local function applyEyeType(eyeType)
+    local function applyEyeType(eyeType, silent)
         win.EyeType = eyeType
         local isRin = (eyeType == "Rinnegan")
         win.RinneganMode = isRin
@@ -1157,6 +1186,9 @@ function RinneganUI:CreateWindow(opts)
 
         if EyeTitleLbl then EyeTitleLbl.Text = eyeType end
         if EyeSubLbl then EyeSubLbl.Text = isRin and "Complete Awakening" or "Crimson Dōjutsu" end
+        if not silent then
+            playSFX(RinneganUI.Sounds.SharinganSFX, isRin and 0.96 or 1.12, 0.75)
+        end
     end
 
     function win:SetEyeType(eyeType) applyEyeType(eyeType) end
@@ -1195,6 +1227,7 @@ function RinneganUI:CreateWindow(opts)
     function win:Open(tabName)
         Dock.Visible = false
         MainFrame.Visible = true
+        playSFX(RinneganUI.Sounds.SharinganSFX, 1.05, 0.75)
         if tabName and win.Pages[tabName] then win:SelectTab(tabName) end
         local target = getAutoScale()
         MainScale.Scale = target * 0.94
@@ -1333,7 +1366,6 @@ function RinneganUI:CreateWindow(opts)
             return hl
         end
 
-        --// NEW: 2-Column Stat/Info Grid (Exact same style as Home SYSTEM INFO!)
         function tab:AddGrid(items)
             tab._order += 1
             local rows = math.ceil(#items / 2)
@@ -1654,7 +1686,7 @@ function RinneganUI:CreateWindow(opts)
     heroEye.Glow.Transparency = 0.55
     table.insert(win._eyes, { obj = heroEye, speed = -14 })
 
-    --// RESTORED: SYSTEM INFO 2-Column Grid (FPS, Ping, Executor, Game, Players, Session)
+    --// SYSTEM INFO 2-Column Grid (FPS, Ping, Executor, Game, Players, Session)
     HomeTab._order = 1
     HomeTab:AddHeader("SYSTEM INFO")
     local statLabels = HomeTab:AddGrid({
@@ -1727,7 +1759,7 @@ function RinneganUI:CreateWindow(opts)
         win:Notify(hubTitle, "Eye switched to: " .. newType, 1.8)
     end)
 
-    --// Animations & Live Telemetry
+    -- Animations & Live Telemetry
     local startTime = os.clock()
     local frames = 0
     local pulseT = 0
@@ -1768,6 +1800,7 @@ function RinneganUI:CreateWindow(opts)
     CloseBtn.MouseButton1Click:Connect(function() win:Destroy() end)
 
     win:SelectTab("Home")
+    playSFX(RinneganUI.Sounds.SharinganSFX, 1.0, 0.7) -- Pop-up SFX on first open
     win:Notify(hubTitle, "Detected: " .. gameInfo.Name, 3.0)
     return win
 end
