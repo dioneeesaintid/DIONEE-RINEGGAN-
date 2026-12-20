@@ -2868,3 +2868,4 @@ return {
         "Muselk","LazarBeam","MatPat","Game Theory","Film Theory","Kurzgesagt","Smosh","Dude Perfect","Sidemen","KSI",
         "Logan Paul","Jake Paul","David Dobrik","Emma Chamberlain","Casey Neistat","Peter McKinnon","Fireship","NetworkChuck","3Blue1Brown","Tom Scott",
     },
+}
