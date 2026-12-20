@@ -1,7 +1,3 @@
---// ============================================================
---// DIONEE RINEGGAN — FULL WORD BANK (10 Categories x 200 Words)
---// Keys must be lowercase.
---// ============================================================
 return {
     ["things in a backpack"] = {
         "Pencil","Pen","Notebook","Folder","Binder","Textbook","Eraser","Sharpener","Ruler","Protractor",
