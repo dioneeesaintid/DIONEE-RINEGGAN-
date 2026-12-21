@@ -1,7 +1,8 @@
 --// ============================================================
---// RINNEGAN UI LIBRARY — FINAL MULTI-EYE + SFX EDITION
+--// RINNEGAN UI LIBRARY — UPGRADED MULTI-EYE + SFX EDITION
 --// Eyes: Rinnegan | Itachi MS | 3-Tomoe | Sasuke EMS | Madara EMS
---// Audio: Sharingan sound on Intro, Pop-up, and Eye Cycle
+--// Features: Live Theme Sync (Icons + Toggles), Eye-Morph Ripple,
+--//           SFX Mute Toggle, Slider, Dropdown, Input, Keybind
 --// Repo: dioneeesaintid/DIONEE-RINEGGAN-
 --// File: rinnegan_ui.lua
 --// ============================================================
@@ -20,14 +21,16 @@ local LocalPlayer = Players.LocalPlayer
 local RinneganUI = {}
 RinneganUI.__index = RinneganUI
 
---// Configurable Sharingan Sound IDs (replace with your favorite Roblox Audio ID anytime)
+--// Configurable Sharingan Sound IDs & Mute State
+RinneganUI.Muted = false
 RinneganUI.Sounds = {
-    IntroAwaken  = "rbxassetid://9125402735",  -- Deep activation whoosh/pulse
-    SharinganSFX = "rbxassetid://9125402735",  -- Eye pop-up / cycle sound
+    IntroAwaken  = "rbxassetid://9125402735", -- Replace with distinct deep bass/pulse ID if desired
+    SharinganSFX = "rbxassetid://9125402735", -- Eye pop-up / cycle sound
     Volume       = 0.85,
 }
 
 local function playSFX(soundId, pitch, vol)
+    if RinneganUI.Muted then return end
     task.spawn(function()
         pcall(function()
             local s = Instance.new("Sound")
@@ -223,8 +226,8 @@ local function makeDraggable(handle, target, onTap)
     end)
 end
 
---// Vector Icon Builder
-local function drawIcon(parent, iconType, color, sizePx)
+--// Vector Icon Builder (with live theme sync support)
+local function drawIcon(parent, iconType, color, sizePx, regBg, regStroke, colorKey)
     local s = sizePx or 16
     local wrap = Instance.new("Frame")
     wrap.Size = UDim2.fromOffset(s, s)
@@ -233,7 +236,7 @@ local function drawIcon(parent, iconType, color, sizePx)
     wrap.BackgroundTransparency = 1
     wrap.Parent = parent
 
-    local function box(w, h, x, y, rot, col, transp, rad)
+    local function box(w, h, x, y, rot, col, transp, rad, customKey)
         local f = Instance.new("Frame")
         f.Size = UDim2.fromOffset(w, h)
         f.Position = UDim2.new(0.5, x, 0.5, y)
@@ -244,18 +247,25 @@ local function drawIcon(parent, iconType, color, sizePx)
         f.BorderSizePixel = 0
         f.Parent = wrap
         if rad then addCorner(f, rad) end
+        if regBg and (transp or 0) < 1 then
+            regBg(f, customKey or colorKey or "AccentSoft")
+        end
         return f
     end
 
-    local function ring(d, x, y, thick, col)
+    local function ring(d, x, y, thick, col, customKey)
         local f = box(d, d, x, y, 0, color, 1, d)
-        addStroke(f, col or color, thick or 1.4, 0)
+        local st = addStroke(f, col or color, thick or 1.4, 0)
+        if regStroke then
+            regStroke(st, customKey or colorKey or "AccentSoft")
+        end
         return f
     end
 
     if iconType == "home" then
         local base = box(s * 0.58, s * 0.44, 0, s * 0.16, 0, color, 1, 1.5)
-        addStroke(base, color, 1.4, 0)
+        local st = addStroke(base, color, 1.4, 0)
+        if regStroke then regStroke(st, colorKey or "AccentSoft") end
         box(s * 0.52, 1.6, -s * 0.17, -s * 0.17, -40, color, 0, 2)
         box(s * 0.52, 1.6, s * 0.17, -s * 0.17, 40, color, 0, 2)
     elseif iconType == "spark" then
@@ -270,14 +280,15 @@ local function drawIcon(parent, iconType, color, sizePx)
         box(s * 0.34, s * 0.34, s * 0.22, s * 0.22, 0, color, 0, 2)
     elseif iconType == "credits" then
         local d = box(s * 0.52, s * 0.52, 0, 0, 45, color, 1, 1.5)
-        addStroke(d, color, 1.4, 0)
+        local st = addStroke(d, color, 1.4, 0)
+        if regStroke then regStroke(st, colorKey or "AccentSoft") end
         box(3, 3, 0, 0, 0, color, 0, 99)
     elseif iconType == "settings" then
         ring(s * 0.58, 0, 0, 1.6)
         for i = 0, 3 do
             box(s * 0.16, s * 0.88, 0, 0, i * 45, color, 0.25, 2)
         end
-        box(s * 0.28, s * 0.28, 0, 0, 0, T.Card, 0, 99)
+        box(s * 0.28, s * 0.28, 0, 0, 0, T.Card, 0, 99, "Card")
     elseif iconType == "fps" then
         box(s * 0.22, 1.5, -s * 0.32, 0, 0, color, 0, 2)
         box(s * 0.42, 1.5, -s * 0.12, -s * 0.16, -68, color, 0, 2)
@@ -295,7 +306,8 @@ local function drawIcon(parent, iconType, color, sizePx)
         box(s * 0.34, 1.6, s * 0.22, s * 0.22, 0, color, 0, 2)
     elseif iconType == "game" then
         local body = box(s * 0.88, s * 0.52, 0, 0, 0, color, 1, 5)
-        addStroke(body, color, 1.4, 0)
+        local st = addStroke(body, color, 1.4, 0)
+        if regStroke then regStroke(st, colorKey or "AccentSoft") end
         box(s * 0.26, 1.5, -s * 0.20, 0, 0, color, 0, 2)
         box(1.5, s * 0.26, -s * 0.20, 0, 0, color, 0, 2)
         box(2.5, 2.5, s * 0.22, -s * 0.06, 0, color, 0, 99)
@@ -303,7 +315,8 @@ local function drawIcon(parent, iconType, color, sizePx)
     elseif iconType == "players" then
         ring(s * 0.34, -s * 0.12, -s * 0.20, 1.3)
         local body = box(s * 0.52, s * 0.34, -s * 0.12, s * 0.20, 0, color, 1, 4)
-        addStroke(body, color, 1.3, 0)
+        local st = addStroke(body, color, 1.3, 0)
+        if regStroke then regStroke(st, colorKey or "AccentSoft") end
         ring(s * 0.24, s * 0.24, -s * 0.16, 1.1)
     elseif iconType == "clock" then
         ring(s * 0.82, 0, 0, 1.4)
@@ -312,15 +325,28 @@ local function drawIcon(parent, iconType, color, sizePx)
     elseif iconType == "chevron_up" then
         box(s * 0.45, 1.8, -s * 0.15, 0, -40, color, 0, 2)
         box(s * 0.45, 1.8, s * 0.15, 0, 40, color, 0, 2)
+    elseif iconType == "chevron_down" then
+        box(s * 0.45, 1.8, -s * 0.15, 0, 40, color, 0, 2)
+        box(s * 0.45, 1.8, s * 0.15, 0, -40, color, 0, 2)
     elseif iconType == "close" then
         box(s * 0.68, 1.8, 0, 0, 45, color, 0, 2)
         box(s * 0.68, 1.8, 0, 0, -45, color, 0, 2)
+    elseif iconType == "sound" then
+        box(s * 0.26, s * 0.34, -s * 0.22, 0, 0, color, 0, 1)
+        box(s * 0.24, s * 0.56, -s * 0.06, 0, 0, color, 0, 2)
+        box(1.5, s * 0.32, s * 0.16, 0, 0, color, 0, 2)
+        box(1.5, s * 0.54, s * 0.30, 0, 0, color, 0.25, 2)
+    elseif iconType == "mute" then
+        box(s * 0.26, s * 0.34, -s * 0.22, 0, 0, color, 0.35, 1)
+        box(s * 0.24, s * 0.56, -s * 0.06, 0, 0, color, 0.35, 2)
+        box(s * 0.38, 1.6, s * 0.22, 0, 45, T.Danger, 0, 2, "Danger")
+        box(s * 0.38, 1.6, s * 0.22, 0, -45, T.Danger, 0, 2, "Danger")
     end
 
     return wrap
 end
 
---// Multi-Eye Builder (Crisp Anime Sharingan + Rinnegan Designs)
+--// Multi-Eye Builder (with Scale Punch & Shockwave Ripple)
 local function buildMultiEye(parent, sizePx, withTomoe, initialType)
     local eye = Instance.new("Frame")
     eye.Name = "MultiEye"
@@ -334,6 +360,10 @@ local function buildMultiEye(parent, sizePx, withTomoe, initialType)
 
     addCorner(eye, math.ceil(sizePx))
     local glow = addStroke(eye, PALETTES.Rinnegan.AccentSoft, math.max(1.2, sizePx * 0.025), 0.15)
+
+    local eyeScale = Instance.new("UIScale")
+    eyeScale.Scale = 1
+    eyeScale.Parent = eye
 
     local grad = Instance.new("UIGradient")
     grad.Rotation = 45
@@ -544,7 +574,40 @@ local function buildMultiEye(parent, sizePx, withTomoe, initialType)
         ["Madara EMS"] = madaraLayer,
     }
 
-    local function setType(eyeType)
+    local function playRipple(ringColor)
+        -- Scale punch
+        eyeScale.Scale = 1.0
+        local punch = TweenService:Create(eyeScale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.18 })
+        punch:Play()
+        punch.Completed:Connect(function()
+            TweenService:Create(eyeScale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.0 }):Play()
+        end)
+
+        -- Expanding shockwave ring
+        local ripple = Instance.new("Frame")
+        ripple.Size = UDim2.fromOffset(sizePx, sizePx)
+        ripple.Position = UDim2.fromScale(0.5, 0.5)
+        ripple.AnchorPoint = Vector2.new(0.5, 0.5)
+        ripple.BackgroundTransparency = 1
+        ripple.ZIndex = eye.ZIndex + 2
+        ripple.Parent = parent
+        addCorner(ripple, 999)
+        local rStroke = addStroke(ripple, ringColor or glow.Color, 2.2, 0.05)
+
+        local expandSize = math.floor(sizePx * 1.95)
+        TweenService:Create(ripple, TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Size = UDim2.fromOffset(expandSize, expandSize),
+        }):Play()
+        TweenService:Create(rStroke, TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Transparency = 1,
+            Thickness = 0.6,
+        }):Play()
+        task.delay(0.46, function()
+            if ripple and ripple.Parent then ripple:Destroy() end
+        end)
+    end
+
+    local function setType(eyeType, withRipple)
         local isRin = (eyeType == "Rinnegan")
         for name, lyr in pairs(layers) do lyr.Visible = (name == eyeType) end
         if isRin then
@@ -564,10 +627,13 @@ local function buildMultiEye(parent, sizePx, withTomoe, initialType)
                 ColorSequenceKeypoint.new(1, Color3.fromHex("#3B040A")),
             })
         end
+        if withRipple then
+            playRipple(glow.Color)
+        end
     end
 
-    setType(initialType or "Rinnegan")
-    return { Frame = eye, Glow = glow, SetType = setType }
+    setType(initialType or "Rinnegan", false)
+    return { Frame = eye, Glow = glow, SetType = setType, Ripple = playRipple }
 end
 
 --// Intro Animation (with Sharingan Sound + Eye Cycle!)
@@ -671,7 +737,7 @@ function RinneganUI.PlayIntro(titleText, subtitleText, gameName)
         { eye = "Sasuke EMS", pct = 0.80, pitch = 1.25, msg = "Loading Multi-Eye UI... 80%", wait = 0.26 },
         { eye = "Rinnegan",   pct = 1.00, pitch = 0.95, msg = "Complete Awakening", wait = 0.28 },
     }) do
-        eyeObj.SetType(step.eye)
+        eyeObj.SetType(step.eye, true)
         playSFX(RinneganUI.Sounds.SharinganSFX, step.pitch, 0.65)
         Status.Text = step.msg
         TweenService:Create(BarFill, TweenInfo.new(step.wait), { Size = UDim2.fromScale(step.pct, 1) }):Play()
@@ -700,6 +766,7 @@ function RinneganUI:CreateWindow(opts)
 
     local win = setmetatable({
         Running = true,
+        Muted = RinneganUI.Muted,
         EyeIndex = 1,
         EyeType = "Rinnegan",
         RinneganMode = true,
@@ -716,12 +783,14 @@ function RinneganUI:CreateWindow(opts)
         _themeStroke = {},
         _themeText = {},
         _themeGrad = {},
+        _themeHooks = {},
     }, RinneganUI)
 
     local function regBg(obj, key) table.insert(win._themeBg, { obj = obj, key = key }) end
     local function regStroke(obj, key) table.insert(win._themeStroke, { obj = obj, key = key }) end
     local function regText(obj, key) table.insert(win._themeText, { obj = obj, key = key }) end
     local function regGrad(obj, topKey, botKey) table.insert(win._themeGrad, { obj = obj, topKey = topKey, botKey = botKey }) end
+    local function regHook(fn) table.insert(win._themeHooks, fn) end
 
     local ScreenGui = Instance.new("ScreenGui")
     ScreenGui.Name = "DioneRinneganHub"
@@ -737,9 +806,9 @@ function RinneganUI:CreateWindow(opts)
         return 1.0
     end
 
-    --// Toast Notifications
+    --// Toast Notifications (slide-in)
     local ToastHolder = Instance.new("Frame")
-    ToastHolder.Size = UDim2.fromOffset(250, 180)
+    ToastHolder.Size = UDim2.fromOffset(250, 190)
     ToastHolder.Position = UDim2.new(1, -18, 1, -18)
     ToastHolder.AnchorPoint = Vector2.new(1, 1)
     ToastHolder.BackgroundTransparency = 1
@@ -755,10 +824,11 @@ function RinneganUI:CreateWindow(opts)
         local toast = Instance.new("Frame")
         toast.Size = UDim2.new(1, 0, 0, 52)
         toast.BackgroundColor3 = T.DockBg
+        toast.BackgroundTransparency = 0.06
         toast.BorderSizePixel = 0
         toast.Parent = ToastHolder
         addCorner(toast, 10)
-        addStroke(toast, T.BorderGlow, 1.2, 0.28)
+        addStroke(toast, T.BorderGlow, 1.2, 0.25)
         addCardGradient(toast, T.CardTop, T.DockBg, 90)
 
         local bar = Instance.new("Frame")
@@ -810,6 +880,7 @@ function RinneganUI:CreateWindow(opts)
     Dock.Position = UDim2.new(0.5, 0, 0, 14)
     Dock.AnchorPoint = Vector2.new(0.5, 0)
     Dock.BackgroundColor3 = T.DockBg
+    Dock.BackgroundTransparency = 0.08
     Dock.BorderSizePixel = 0
     Dock.Visible = false
     Dock.ZIndex = 20
@@ -887,7 +958,7 @@ function RinneganUI:CreateWindow(opts)
         addCorner(b, 99)
         local st = addStroke(b, T.Border, 1, 0.35)
         regBg(b, "CardHover"); regStroke(st, "Border")
-        drawIcon(b, iconType, T.AccentSoft, 13)
+        drawIcon(b, iconType, T.AccentSoft, 13, regBg, regStroke, "AccentSoft")
         b.MouseButton1Click:Connect(cb)
         return b
     end
@@ -898,6 +969,7 @@ function RinneganUI:CreateWindow(opts)
     MainFrame.Position = UDim2.fromScale(0.5, 0.5)
     MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
     MainFrame.BackgroundColor3 = T.BgMain
+    MainFrame.BackgroundTransparency = 0.06
     MainFrame.BorderSizePixel = 0
     MainFrame.ClipsDescendants = true
     MainFrame.Parent = ScreenGui
@@ -911,16 +983,31 @@ function RinneganUI:CreateWindow(opts)
     local MainStroke = addStroke(MainFrame, T.BorderGlow, 1.5, 0.3)
     regStroke(MainStroke, "BorderGlow")
 
+    if workspace.CurrentCamera then
+        table.insert(win._conns, workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+            if MainFrame.Visible then
+                MainScale.Scale = getAutoScale()
+            end
+        end))
+    end
+
+    -- Faded neon TopAccent bar
     local TopAccent = Instance.new("Frame")
-    TopAccent.Size = UDim2.new(1, -120, 0, 2)
+    TopAccent.Size = UDim2.new(1, -90, 0, 2)
     TopAccent.Position = UDim2.new(0.5, 0, 0, 0)
     TopAccent.AnchorPoint = Vector2.new(0.5, 0)
     TopAccent.BackgroundColor3 = T.AccentSoft
-    TopAccent.BackgroundTransparency = 0.45
     TopAccent.BorderSizePixel = 0
     TopAccent.ZIndex = 5
     TopAccent.Parent = MainFrame
     regBg(TopAccent, "AccentSoft")
+    local TopAccentFade = Instance.new("UIGradient")
+    TopAccentFade.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(0.5, 0.25),
+        NumberSequenceKeypoint.new(1, 1),
+    })
+    TopAccentFade.Parent = TopAccent
 
     -- Sidebar
     local Sidebar = Instance.new("Frame")
@@ -1060,7 +1147,7 @@ function RinneganUI:CreateWindow(opts)
     makeDraggable(BrandArea, MainFrame)
 
     local PageTitle = Instance.new("TextLabel")
-    PageTitle.Size = UDim2.new(1, -190, 1, 0)
+    PageTitle.Size = UDim2.new(1, -225, 1, 0)
     PageTitle.Position = UDim2.new(0, 22, 0, 0)
     PageTitle.BackgroundTransparency = 1
     PageTitle.Font = Enum.Font.GothamBold
@@ -1071,6 +1158,8 @@ function RinneganUI:CreateWindow(opts)
     PageTitle.Parent = TopBar
     regText(PageTitle, "Text")
 
+    -- Close Button (two-tap confirm so mobile users don't accidentally unload)
+    local closeArmed = false
     local CloseBtn = Instance.new("TextButton")
     CloseBtn.Size = UDim2.fromOffset(26, 26)
     CloseBtn.Position = UDim2.new(1, -16, 0.5, 0)
@@ -1083,11 +1172,11 @@ function RinneganUI:CreateWindow(opts)
     addCorner(CloseBtn, 99)
     local CloseStroke = addStroke(CloseBtn, T.Border, 1, 0.25)
     regBg(CloseBtn, "Card"); regStroke(CloseStroke, "Border")
-    drawIcon(CloseBtn, "close", T.SubText, 11)
+    local closeIconWrap = drawIcon(CloseBtn, "close", T.SubText, 11, regBg, regStroke, "SubText")
 
     local MinBtn = Instance.new("TextButton")
     MinBtn.Size = UDim2.fromOffset(26, 26)
-    MinBtn.Position = UDim2.new(1, -52, 0.5, 0)
+    MinBtn.Position = UDim2.new(1, -50, 0.5, 0)
     MinBtn.AnchorPoint = Vector2.new(1, 0.5)
     MinBtn.BackgroundColor3 = T.Card
     MinBtn.Text = ""
@@ -1097,11 +1186,47 @@ function RinneganUI:CreateWindow(opts)
     addCorner(MinBtn, 99)
     local MinStroke = addStroke(MinBtn, T.Border, 1, 0.25)
     regBg(MinBtn, "Card"); regStroke(MinStroke, "Border")
-    drawIcon(MinBtn, "chevron_up", T.SubText, 12)
+    drawIcon(MinBtn, "chevron_up", T.SubText, 12, regBg, regStroke, "SubText")
+
+    -- SFX Mute Toggle Button
+    local MuteBtn = Instance.new("TextButton")
+    MuteBtn.Size = UDim2.fromOffset(26, 26)
+    MuteBtn.Position = UDim2.new(1, -84, 0.5, 0)
+    MuteBtn.AnchorPoint = Vector2.new(1, 0.5)
+    MuteBtn.BackgroundColor3 = T.Card
+    MuteBtn.Text = ""
+    MuteBtn.AutoButtonColor = false
+    MuteBtn.BorderSizePixel = 0
+    MuteBtn.Parent = TopBar
+    addCorner(MuteBtn, 99)
+    local MuteStroke = addStroke(MuteBtn, T.Border, 1, 0.25)
+    regBg(MuteBtn, "Card"); regStroke(MuteStroke, "Border")
+    local muteIconHolder = Instance.new("Frame")
+    muteIconHolder.Size = UDim2.fromScale(1, 1)
+    muteIconHolder.BackgroundTransparency = 1
+    muteIconHolder.Parent = MuteBtn
+
+    local function refreshMuteIcon()
+        muteIconHolder:ClearAllChildren()
+        drawIcon(muteIconHolder, win.Muted and "mute" or "sound", win.Muted and T.Muted or T.AccentSoft, 13)
+    end
+    refreshMuteIcon()
+    regHook(refreshMuteIcon)
+
+    function win:SetMuted(state)
+        win.Muted = state and true or false
+        RinneganUI.Muted = win.Muted
+        refreshMuteIcon()
+        win:Notify(hubTitle, win.Muted and "SFX muted" or "SFX enabled", 1.5)
+    end
+
+    MuteBtn.MouseButton1Click:Connect(function()
+        win:SetMuted(not win.Muted)
+    end)
 
     local ModeSwitch = Instance.new("TextButton")
     ModeSwitch.Size = UDim2.fromOffset(38, 20)
-    ModeSwitch.Position = UDim2.new(1, -90, 0.5, 0)
+    ModeSwitch.Position = UDim2.new(1, -120, 0.5, 0)
     ModeSwitch.AnchorPoint = Vector2.new(1, 0.5)
     ModeSwitch.BackgroundColor3 = T.Accent
     ModeSwitch.Text = ""
@@ -1122,7 +1247,7 @@ function RinneganUI:CreateWindow(opts)
 
     local HeaderEyeWrap = Instance.new("Frame")
     HeaderEyeWrap.Size = UDim2.fromOffset(26, 26)
-    HeaderEyeWrap.Position = UDim2.new(1, -138, 0.5, 0)
+    HeaderEyeWrap.Position = UDim2.new(1, -166, 0.5, 0)
     HeaderEyeWrap.AnchorPoint = Vector2.new(1, 0.5)
     HeaderEyeWrap.BackgroundTransparency = 1
     HeaderEyeWrap.Parent = TopBar
@@ -1146,8 +1271,8 @@ function RinneganUI:CreateWindow(opts)
     PagesHolder.ZIndex = 2
     PagesHolder.Parent = MainFrame
 
-    -- Apply Eye Type & Theme (+ Sound)
-    local EyeTitleLbl, EyeSubLbl
+    -- Apply Eye Type & Theme (+ Sound + Ripple + Hooks)
+    local EyeTitleLbl, EyeSubLbl, EyeBadgeLbl
     local function applyEyeType(eyeType, silent)
         win.EyeType = eyeType
         local isRin = (eyeType == "Rinnegan")
@@ -1178,7 +1303,8 @@ function RinneganUI:CreateWindow(opts)
                 })
             end
         end
-        for _, e in ipairs(win._eyes) do e.obj.SetType(eyeType) end
+        for _, e in ipairs(win._eyes) do e.obj.SetType(eyeType, not silent) end
+        for _, fn in ipairs(win._themeHooks) do pcall(fn, pal) end
 
         TweenService:Create(ModeKnob, TweenInfo.new(0.18), {
             Position = isRin and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
@@ -1186,12 +1312,20 @@ function RinneganUI:CreateWindow(opts)
 
         if EyeTitleLbl then EyeTitleLbl.Text = eyeType end
         if EyeSubLbl then EyeSubLbl.Text = isRin and "Complete Awakening" or "Crimson Dōjutsu" end
+        if EyeBadgeLbl then
+            EyeBadgeLbl.Text = tostring(win.EyeIndex) .. " / " .. tostring(#EYE_TYPES) .. "  •  TAP TO CYCLE"
+        end
         if not silent then
             playSFX(RinneganUI.Sounds.SharinganSFX, isRin and 0.96 or 1.12, 0.75)
         end
     end
 
-    function win:SetEyeType(eyeType) applyEyeType(eyeType) end
+    function win:SetEyeType(eyeType)
+        for i, name in ipairs(EYE_TYPES) do
+            if name == eyeType then win.EyeIndex = i break end
+        end
+        applyEyeType(eyeType)
+    end
     function win:CycleEyeType()
         win.EyeIndex = (win.EyeIndex % #EYE_TYPES) + 1
         applyEyeType(EYE_TYPES[win.EyeIndex])
@@ -1223,6 +1357,14 @@ function RinneganUI:CreateWindow(opts)
             data.accent.Visible = active
         end
     end
+
+    regHook(function()
+        for k, data in pairs(win.TabButtons) do
+            local active = (k == win.CurrentTab)
+            data.btn.BackgroundColor3 = active and T.ActiveTab or T.Sidebar
+            data.label.TextColor3 = active and T.Text or T.SubText
+        end
+    end)
 
     function win:Open(tabName)
         Dock.Visible = false
@@ -1305,7 +1447,7 @@ function RinneganUI:CreateWindow(opts)
         iconHolder.AnchorPoint = Vector2.new(0, 0.5)
         iconHolder.BackgroundTransparency = 1
         iconHolder.Parent = btn
-        drawIcon(iconHolder, iconType or "misc", T.AccentSoft, 14)
+        drawIcon(iconHolder, iconType or "misc", T.AccentSoft, 14, regBg, regStroke, "AccentSoft")
 
         local lbl = Instance.new("TextLabel")
         lbl.Size = UDim2.new(1, -38, 1, 0)
@@ -1328,6 +1470,7 @@ function RinneganUI:CreateWindow(opts)
         page.CanvasSize = UDim2.new(0, 0, 0, 0)
         page.Visible = false
         page.Parent = PagesHolder
+        regHook(function() page.ScrollBarImageColor3 = T.Accent end)
 
         local layout = Instance.new("UIListLayout")
         layout.Padding = UDim.new(0, 10)
@@ -1407,7 +1550,7 @@ function RinneganUI:CreateWindow(opts)
                 if info.eye then
                     buildMultiEye(iconCircle, 26, false, info.eye)
                 else
-                    drawIcon(iconCircle, info.icon or "credits", T.AccentSoft, 14)
+                    drawIcon(iconCircle, info.icon or "credits", T.AccentSoft, 14, regBg, regStroke, "AccentSoft")
                 end
 
                 local l = Instance.new("TextLabel")
@@ -1545,6 +1688,7 @@ function RinneganUI:CreateWindow(opts)
             sw.BorderSizePixel = 0
             sw.Parent = card
             addCorner(sw, 99)
+            local swStroke = addStroke(sw, state and T.AccentSoft or T.Border, 1, state and 0.25 or 0.55)
 
             local knob = Instance.new("Frame")
             knob.Size = UDim2.fromOffset(16, 16)
@@ -1555,17 +1699,28 @@ function RinneganUI:CreateWindow(opts)
             knob.Parent = sw
             addCorner(knob, 99)
 
-            local function setState(newVal)
-                state = newVal
-                TweenService:Create(sw, TweenInfo.new(0.16), { BackgroundColor3 = state and T.Accent or T.ActiveTab }):Play()
+            local function syncVisual()
+                TweenService:Create(sw, TweenInfo.new(0.18), {
+                    BackgroundColor3 = state and T.Accent or T.ActiveTab,
+                }):Play()
+                TweenService:Create(swStroke, TweenInfo.new(0.18), {
+                    Color = state and T.AccentSoft or T.Border,
+                    Transparency = state and 0.25 or 0.55,
+                }):Play()
+            end
+            regHook(syncVisual)
+
+            local function setState(newVal, silent)
+                state = newVal and true or false
+                syncVisual()
                 TweenService:Create(knob, TweenInfo.new(0.16), {
                     Position = state and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
                 }):Play()
-                if callback then callback(state) end
+                if not silent and callback then callback(state) end
             end
 
             sw.MouseButton1Click:Connect(function() setState(not state) end)
-            return { Card = card, Set = function(_, v) setState(v) end }
+            return { Card = card, Set = function(_, v, silent) setState(v, silent) end, Get = function() return state end }
         end
 
         function tab:AddButton(title, desc, callback, style)
@@ -1585,6 +1740,10 @@ function RinneganUI:CreateWindow(opts)
             addCorner(btn, 11)
             local bg = addCardGradient(btn, topCol, botCol, 90)
             local st = addStroke(btn, strokeCol, 1, 0.22)
+            local bScale = Instance.new("UIScale")
+            bScale.Scale = 1
+            bScale.Parent = btn
+
             if style ~= "danger" then
                 regBg(btn, "Card"); regGrad(bg, "CardTop", "Card")
                 regStroke(st, (style == "glow") and "BorderGlow" or "Border")
@@ -1616,14 +1775,473 @@ function RinneganUI:CreateWindow(opts)
 
             btn.MouseEnter:Connect(function() st.Transparency = 0.05 end)
             btn.MouseLeave:Connect(function() st.Transparency = 0.22 end)
-            btn.MouseButton1Click:Connect(function() if callback then callback(tLabel, dLabel) end end)
+            btn.MouseButton1Click:Connect(function()
+                TweenService:Create(bScale, TweenInfo.new(0.08), { Scale = 0.975 }):Play()
+                task.delay(0.09, function()
+                    if bScale and bScale.Parent then
+                        TweenService:Create(bScale, TweenInfo.new(0.14), { Scale = 1 }):Play()
+                    end
+                end)
+                if callback then callback(tLabel, dLabel) end
+            end)
             return btn, tLabel, dLabel
+        end
+
+        --// NEW: AddSlider(title, desc, min, max, default, step, callback)
+        function tab:AddSlider(title, desc, minVal, maxVal, defaultVal, step, callback)
+            tab._order += 1
+            minVal = tonumber(minVal) or 0
+            maxVal = tonumber(maxVal) or 100
+            step = tonumber(step) or 1
+            local value = math.clamp(tonumber(defaultVal) or minVal, minVal, maxVal)
+
+            local card = Instance.new("Frame")
+            card.Size = UDim2.new(1, -6, 0, 66)
+            card.BackgroundColor3 = T.Card
+            card.BorderSizePixel = 0
+            card.LayoutOrder = tab._order
+            card.Parent = page
+            addCorner(card, 11)
+            local cg = addCardGradient(card, T.CardTop, T.Card, 90)
+            local cs = addStroke(card, T.Border, 1, 0.22)
+            regBg(card, "Card"); regGrad(cg, "CardTop", "Card"); regStroke(cs, "Border")
+
+            local tLabel = Instance.new("TextLabel")
+            tLabel.Size = UDim2.new(1, -90, 0, 18)
+            tLabel.Position = UDim2.new(0, 15, 0, 8)
+            tLabel.BackgroundTransparency = 1
+            tLabel.Font = Enum.Font.GothamBold
+            tLabel.Text = title
+            tLabel.TextColor3 = T.Text
+            tLabel.TextSize = 12.5
+            tLabel.TextXAlignment = Enum.TextXAlignment.Left
+            tLabel.Parent = card
+            regText(tLabel, "Text")
+
+            local valBadge = Instance.new("TextLabel")
+            valBadge.Size = UDim2.fromOffset(58, 20)
+            valBadge.Position = UDim2.new(1, -14, 0, 8)
+            valBadge.AnchorPoint = Vector2.new(1, 0)
+            valBadge.BackgroundColor3 = T.ActiveTab
+            valBadge.Font = Enum.Font.GothamBold
+            valBadge.Text = tostring(value)
+            valBadge.TextColor3 = T.AccentSoft
+            valBadge.TextSize = 11
+            valBadge.BorderSizePixel = 0
+            valBadge.Parent = card
+            addCorner(valBadge, 6)
+            regBg(valBadge, "ActiveTab"); regText(valBadge, "AccentSoft")
+
+            local dLabel = Instance.new("TextLabel")
+            dLabel.Size = UDim2.new(1, -90, 0, 14)
+            dLabel.Position = UDim2.new(0, 15, 0, 26)
+            dLabel.BackgroundTransparency = 1
+            dLabel.Font = Enum.Font.Gotham
+            dLabel.Text = desc or ""
+            dLabel.TextColor3 = T.SubText
+            dLabel.TextSize = 10
+            dLabel.TextXAlignment = Enum.TextXAlignment.Left
+            dLabel.Parent = card
+            regText(dLabel, "SubText")
+
+            local track = Instance.new("Frame")
+            track.Size = UDim2.new(1, -30, 0, 6)
+            track.Position = UDim2.new(0, 15, 1, -14)
+            track.AnchorPoint = Vector2.new(0, 0.5)
+            track.BackgroundColor3 = T.ActiveTab
+            track.BorderSizePixel = 0
+            track.Parent = card
+            addCorner(track, 99)
+            regBg(track, "ActiveTab")
+
+            local fill = Instance.new("Frame")
+            fill.Size = UDim2.fromScale((value - minVal) / math.max(0.0001, maxVal - minVal), 1)
+            fill.BackgroundColor3 = T.Accent
+            fill.BorderSizePixel = 0
+            fill.Parent = track
+            addCorner(fill, 99)
+            regBg(fill, "Accent")
+
+            local thumb = Instance.new("Frame")
+            thumb.Size = UDim2.fromOffset(14, 14)
+            thumb.Position = UDim2.fromScale((value - minVal) / math.max(0.0001, maxVal - minVal), 0.5)
+            thumb.AnchorPoint = Vector2.new(0.5, 0.5)
+            thumb.BackgroundColor3 = Color3.fromHex("#FFFFFF")
+            thumb.BorderSizePixel = 0
+            thumb.Parent = track
+            addCorner(thumb, 99)
+            local thStroke = addStroke(thumb, T.Accent, 2, 0)
+            regStroke(thStroke, "Accent")
+
+            local function formatVal(v)
+                if step < 1 then
+                    return string.format("%.2f", v):gsub("0+$", ""):gsub("%.$", "")
+                end
+                return tostring(math.floor(v + 0.5))
+            end
+
+            local function setValue(newVal, silent)
+                local snapped = math.floor((newVal - minVal) / step + 0.5) * step + minVal
+                value = math.clamp(snapped, minVal, maxVal)
+                local pct = (value - minVal) / math.max(0.0001, maxVal - minVal)
+                fill.Size = UDim2.fromScale(pct, 1)
+                thumb.Position = UDim2.fromScale(pct, 0.5)
+                valBadge.Text = formatVal(value)
+                if not silent and callback then callback(value) end
+            end
+
+            local sliding = false
+            local function updateFromInput(input)
+                local pct = math.clamp((input.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
+                setValue(minVal + pct * (maxVal - minVal))
+            end
+
+            local hit = Instance.new("TextButton")
+            hit.Size = UDim2.new(1, 10, 0, 22)
+            hit.Position = UDim2.fromScale(0.5, 0.5)
+            hit.AnchorPoint = Vector2.new(0.5, 0.5)
+            hit.BackgroundTransparency = 1
+            hit.Text = ""
+            hit.Parent = track
+
+            hit.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1
+                    or input.UserInputType == Enum.UserInputType.Touch then
+                    sliding = true
+                    updateFromInput(input)
+                end
+            end)
+            table.insert(win._conns, UserInputService.InputChanged:Connect(function(input)
+                if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement
+                    or input.UserInputType == Enum.UserInputType.Touch) then
+                    updateFromInput(input)
+                end
+            end))
+            table.insert(win._conns, UserInputService.InputEnded:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1
+                    or input.UserInputType == Enum.UserInputType.Touch then
+                    sliding = false
+                end
+            end))
+
+            return {
+                Card = card,
+                Set = function(_, v, silent) setValue(v, silent) end,
+                Get = function() return value end,
+            }
+        end
+
+        --// NEW: AddDropdown(title, options, default, multi, callback)
+        function tab:AddDropdown(title, options, default, multi, callback)
+            tab._order += 1
+            options = options or {}
+            local isOpen = false
+            local selected = multi and {} or default
+            if multi and type(default) == "table" then
+                for _, v in ipairs(default) do selected[v] = true end
+            end
+
+            local card = Instance.new("Frame")
+            card.Size = UDim2.new(1, -6, 0, 52)
+            card.BackgroundColor3 = T.Card
+            card.BorderSizePixel = 0
+            card.ClipsDescendants = true
+            card.LayoutOrder = tab._order
+            card.Parent = page
+            addCorner(card, 11)
+            local cg = addCardGradient(card, T.CardTop, T.Card, 90)
+            local cs = addStroke(card, T.Border, 1, 0.22)
+            regBg(card, "Card"); regGrad(cg, "CardTop", "Card"); regStroke(cs, "Border")
+
+            local header = Instance.new("TextButton")
+            header.Size = UDim2.new(1, 0, 0, 52)
+            header.BackgroundTransparency = 1
+            header.Text = ""
+            header.Parent = card
+
+            local tLabel = Instance.new("TextLabel")
+            tLabel.Size = UDim2.new(1, -54, 0, 18)
+            tLabel.Position = UDim2.new(0, 15, 0, 9)
+            tLabel.BackgroundTransparency = 1
+            tLabel.Font = Enum.Font.GothamBold
+            tLabel.Text = title
+            tLabel.TextColor3 = T.Text
+            tLabel.TextSize = 12.5
+            tLabel.TextXAlignment = Enum.TextXAlignment.Left
+            tLabel.Parent = header
+            regText(tLabel, "Text")
+
+            local sLabel = Instance.new("TextLabel")
+            sLabel.Size = UDim2.new(1, -54, 0, 16)
+            sLabel.Position = UDim2.new(0, 15, 0, 27)
+            sLabel.BackgroundTransparency = 1
+            sLabel.Font = Enum.Font.Gotham
+            sLabel.TextColor3 = T.AccentSoft
+            sLabel.TextSize = 10.5
+            sLabel.TextTruncate = Enum.TextTruncate.AtEnd
+            sLabel.TextXAlignment = Enum.TextXAlignment.Left
+            sLabel.Parent = header
+            regText(sLabel, "AccentSoft")
+
+            local arrowWrap = Instance.new("Frame")
+            arrowWrap.Size = UDim2.fromOffset(18, 18)
+            arrowWrap.Position = UDim2.new(1, -24, 0.5, 0)
+            arrowWrap.AnchorPoint = Vector2.new(0.5, 0.5)
+            arrowWrap.BackgroundTransparency = 1
+            arrowWrap.Parent = header
+            drawIcon(arrowWrap, "chevron_down", T.SubText, 12, regBg, regStroke, "SubText")
+
+            local listHolder = Instance.new("ScrollingFrame")
+            listHolder.Size = UDim2.new(1, -20, 0, 0)
+            listHolder.Position = UDim2.new(0, 10, 0, 52)
+            listHolder.BackgroundTransparency = 1
+            listHolder.BorderSizePixel = 0
+            listHolder.ScrollBarThickness = 2
+            listHolder.ScrollBarImageColor3 = T.Accent
+            listHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
+            listHolder.CanvasSize = UDim2.new(0, 0, 0, 0)
+            listHolder.Parent = card
+            regHook(function() listHolder.ScrollBarImageColor3 = T.Accent end)
+
+            local lLayout = Instance.new("UIListLayout")
+            lLayout.Padding = UDim.new(0, 4)
+            lLayout.Parent = listHolder
+
+            local function getSelectedText()
+                if multi then
+                    local out = {}
+                    for _, opt in ipairs(options) do
+                        if selected[opt] then table.insert(out, tostring(opt)) end
+                    end
+                    return #out > 0 and table.concat(out, ", ") or "None selected"
+                end
+                return selected ~= nil and tostring(selected) or "Select..."
+            end
+            sLabel.Text = getSelectedText()
+
+            local optButtons = {}
+            local function refreshOptColors()
+                for opt, b in pairs(optButtons) do
+                    local isSel = multi and selected[opt] or (selected == opt)
+                    b.BackgroundColor3 = isSel and T.ActiveTab or T.BgDark
+                    b.TextColor3 = isSel and T.AccentSoft or T.SubText
+                end
+            end
+            regHook(refreshOptColors)
+
+            local function rebuildOptions(newOpts)
+                options = newOpts or options
+                for _, child in ipairs(listHolder:GetChildren()) do
+                    if child:IsA("TextButton") then child:Destroy() end
+                end
+                optButtons = {}
+                for _, opt in ipairs(options) do
+                    local b = Instance.new("TextButton")
+                    b.Size = UDim2.new(1, -4, 0, 28)
+                    b.BackgroundColor3 = T.BgDark
+                    b.Font = Enum.Font.GothamMedium
+                    b.Text = "  " .. tostring(opt)
+                    b.TextColor3 = T.SubText
+                    b.TextSize = 11.5
+                    b.TextXAlignment = Enum.TextXAlignment.Left
+                    b.AutoButtonColor = false
+                    b.BorderSizePixel = 0
+                    b.Parent = listHolder
+                    addCorner(b, 7)
+                    optButtons[opt] = b
+
+                    b.MouseButton1Click:Connect(function()
+                        if multi then
+                            selected[opt] = not selected[opt]
+                        else
+                            selected = opt
+                            isOpen = false
+                            TweenService:Create(card, TweenInfo.new(0.18), { Size = UDim2.new(1, -6, 0, 52) }):Play()
+                            TweenService:Create(listHolder, TweenInfo.new(0.18), { Size = UDim2.new(1, -20, 0, 0) }):Play()
+                            arrowWrap.Rotation = 0
+                        end
+                        sLabel.Text = getSelectedText()
+                        refreshOptColors()
+                        if callback then callback(selected) end
+                    end)
+                end
+                refreshOptColors()
+                sLabel.Text = getSelectedText()
+            end
+
+            rebuildOptions(options)
+
+            header.MouseButton1Click:Connect(function()
+                isOpen = not isOpen
+                local maxH = math.min(#options * 32, 128)
+                TweenService:Create(card, TweenInfo.new(0.2), {
+                    Size = UDim2.new(1, -6, 0, isOpen and (60 + maxH) or 52),
+                }):Play()
+                TweenService:Create(listHolder, TweenInfo.new(0.2), {
+                    Size = UDim2.new(1, -20, 0, isOpen and maxH or 0),
+                }):Play()
+                TweenService:Create(arrowWrap, TweenInfo.new(0.18), {
+                    Rotation = isOpen and 180 or 0,
+                }):Play()
+            end)
+
+            return {
+                Card = card,
+                Refresh = function(_, newOpts) rebuildOptions(newOpts) end,
+                Set = function(_, val)
+                    selected = val
+                    sLabel.Text = getSelectedText()
+                    refreshOptColors()
+                end,
+                Get = function() return selected end,
+            }
+        end
+
+        --// NEW: AddInput(title, placeholder, numericOnly, callback)
+        function tab:AddInput(title, placeholder, numericOnly, callback)
+            tab._order += 1
+            local card = Instance.new("Frame")
+            card.Size = UDim2.new(1, -6, 0, 56)
+            card.BackgroundColor3 = T.Card
+            card.BorderSizePixel = 0
+            card.LayoutOrder = tab._order
+            card.Parent = page
+            addCorner(card, 11)
+            local cg = addCardGradient(card, T.CardTop, T.Card, 90)
+            local cs = addStroke(card, T.Border, 1, 0.22)
+            regBg(card, "Card"); regGrad(cg, "CardTop", "Card"); regStroke(cs, "Border")
+
+            local tLabel = Instance.new("TextLabel")
+            tLabel.Size = UDim2.new(0.46, 0, 1, 0)
+            tLabel.Position = UDim2.new(0, 15, 0, 0)
+            tLabel.BackgroundTransparency = 1
+            tLabel.Font = Enum.Font.GothamBold
+            tLabel.Text = title
+            tLabel.TextColor3 = T.Text
+            tLabel.TextSize = 12.5
+            tLabel.TextXAlignment = Enum.TextXAlignment.Left
+            tLabel.Parent = card
+            regText(tLabel, "Text")
+
+            local box = Instance.new("TextBox")
+            box.Size = UDim2.new(0.50, -20, 0, 30)
+            box.Position = UDim2.new(1, -14, 0.5, 0)
+            box.AnchorPoint = Vector2.new(1, 0.5)
+            box.BackgroundColor3 = T.BgDark
+            box.PlaceholderText = placeholder or "Type here..."
+            box.PlaceholderColor3 = T.Muted
+            box.Text = ""
+            box.Font = Enum.Font.Gotham
+            box.TextColor3 = T.Text
+            box.TextSize = 11.5
+            box.ClearTextOnFocus = false
+            box.BorderSizePixel = 0
+            box.Parent = card
+            addCorner(box, 8)
+            local bs = addStroke(box, T.Border, 1, 0.2)
+            regBg(box, "BgDark"); regStroke(bs, "Border"); regText(box, "Text")
+            regHook(function() box.PlaceholderColor3 = T.Muted end)
+
+            box.Focused:Connect(function()
+                TweenService:Create(bs, TweenInfo.new(0.15), { Color = T.AccentSoft, Transparency = 0 }):Play()
+            end)
+            box.FocusLost:Connect(function(enterPressed)
+                TweenService:Create(bs, TweenInfo.new(0.15), { Color = T.Border, Transparency = 0.2 }):Play()
+                if numericOnly then
+                    local cleaned = box.Text:gsub("[^%d%.%-]", "")
+                    box.Text = cleaned
+                end
+                if callback then
+                    callback(numericOnly and tonumber(box.Text) or box.Text, enterPressed)
+                end
+            end)
+
+            return {
+                Card = card,
+                Box = box,
+                Set = function(_, text) box.Text = tostring(text or "") end,
+                Get = function() return numericOnly and tonumber(box.Text) or box.Text end,
+            }
+        end
+
+        --// NEW: AddKeybind(title, defaultKey, callback)
+        function tab:AddKeybind(title, defaultKey, callback)
+            tab._order += 1
+            local boundKey = typeof(defaultKey) == "EnumItem" and defaultKey or (defaultKey and Enum.KeyCode[tostring(defaultKey)]) or Enum.KeyCode.F
+            local listening = false
+
+            local card = Instance.new("Frame")
+            card.Size = UDim2.new(1, -6, 0, 52)
+            card.BackgroundColor3 = T.Card
+            card.BorderSizePixel = 0
+            card.LayoutOrder = tab._order
+            card.Parent = page
+            addCorner(card, 11)
+            local cg = addCardGradient(card, T.CardTop, T.Card, 90)
+            local cs = addStroke(card, T.Border, 1, 0.22)
+            regBg(card, "Card"); regGrad(cg, "CardTop", "Card"); regStroke(cs, "Border")
+
+            local tLabel = Instance.new("TextLabel")
+            tLabel.Size = UDim2.new(1, -110, 1, 0)
+            tLabel.Position = UDim2.new(0, 15, 0, 0)
+            tLabel.BackgroundTransparency = 1
+            tLabel.Font = Enum.Font.GothamBold
+            tLabel.Text = title
+            tLabel.TextColor3 = T.Text
+            tLabel.TextSize = 12.5
+            tLabel.TextXAlignment = Enum.TextXAlignment.Left
+            tLabel.Parent = card
+            regText(tLabel, "Text")
+
+            local keyBtn = Instance.new("TextButton")
+            keyBtn.Size = UDim2.fromOffset(78, 28)
+            keyBtn.Position = UDim2.new(1, -14, 0.5, 0)
+            keyBtn.AnchorPoint = Vector2.new(1, 0.5)
+            keyBtn.BackgroundColor3 = T.ActiveTab
+            keyBtn.Font = Enum.Font.GothamBold
+            keyBtn.Text = boundKey and boundKey.Name or "None"
+            keyBtn.TextColor3 = T.AccentSoft
+            keyBtn.TextSize = 11
+            keyBtn.AutoButtonColor = false
+            keyBtn.BorderSizePixel = 0
+            keyBtn.Parent = card
+            addCorner(keyBtn, 8)
+            local ks = addStroke(keyBtn, T.BorderGlow, 1, 0.35)
+            regBg(keyBtn, "ActiveTab"); regText(keyBtn, "AccentSoft"); regStroke(ks, "BorderGlow")
+
+            keyBtn.MouseButton1Click:Connect(function()
+                listening = true
+                keyBtn.Text = "..."
+            end)
+
+            table.insert(win._conns, UserInputService.InputBegan:Connect(function(input, gp)
+                if listening and input.UserInputType == Enum.UserInputType.Keyboard then
+                    listening = false
+                    if input.KeyCode ~= Enum.KeyCode.Escape then
+                        boundKey = input.KeyCode
+                    end
+                    keyBtn.Text = boundKey and boundKey.Name or "None"
+                    return
+                end
+                if not gp and boundKey and input.KeyCode == boundKey then
+                    if callback then callback(boundKey) end
+                end
+            end))
+
+            return {
+                Card = card,
+                Set = function(_, k)
+                    boundKey = typeof(k) == "EnumItem" and k or Enum.KeyCode[tostring(k)]
+                    keyBtn.Text = boundKey and boundKey.Name or "None"
+                end,
+                Get = function() return boundKey end,
+            }
         end
 
         return tab
     end
 
-    --// Built-in Home Tab (Hero + SYSTEM INFO Grid + Eye Status)
+    --// Built-in Home Tab (Hero + SYSTEM INFO Grid + Upgraded Eye Status Card)
     local HomeTab = win:AddTab("Home", "home")
     local HomePage = HomeTab.Page
 
@@ -1686,7 +2304,7 @@ function RinneganUI:CreateWindow(opts)
     heroEye.Glow.Transparency = 0.55
     table.insert(win._eyes, { obj = heroEye, speed = -14 })
 
-    --// SYSTEM INFO 2-Column Grid (FPS, Ping, Executor, Game, Players, Session)
+    --// SYSTEM INFO 2-Column Grid
     HomeTab._order = 1
     HomeTab:AddHeader("SYSTEM INFO")
     local statLabels = HomeTab:AddGrid({
@@ -1699,10 +2317,11 @@ function RinneganUI:CreateWindow(opts)
     })
     local fpsVal, pingVal, playersVal, sessionVal = statLabels[1], statLabels[2], statLabels[5], statLabels[6]
 
-    HomeTab:AddHeader("EYE STATUS (TAP TO CYCLE)")
+    --// Upgraded Eye Status Card (Right-Anchored Eye + Pill Badge)
+    HomeTab:AddHeader("EYE STATUS")
     HomeTab._order += 1
     local EyeCard = Instance.new("TextButton")
-    EyeCard.Size = UDim2.new(1, -6, 0, 84)
+    EyeCard.Size = UDim2.new(1, -6, 0, 92)
     EyeCard.BackgroundColor3 = T.Card
     EyeCard.Text = ""
     EyeCard.AutoButtonColor = false
@@ -1715,39 +2334,59 @@ function RinneganUI:CreateWindow(opts)
     local es = addStroke(EyeCard, T.BorderGlow, 1.2, 0.35)
     regBg(EyeCard, "Card"); regGrad(eg, "CardTop", "Card"); regStroke(es, "BorderGlow")
 
+    local EyeBadge = Instance.new("Frame")
+    EyeBadge.Size = UDim2.fromOffset(124, 18)
+    EyeBadge.Position = UDim2.new(0, 16, 0, 14)
+    EyeBadge.BackgroundColor3 = T.ActiveTab
+    EyeBadge.BorderSizePixel = 0
+    EyeBadge.Parent = EyeCard
+    addCorner(EyeBadge, 99)
+    local ebStroke = addStroke(EyeBadge, T.Border, 1, 0.3)
+    regBg(EyeBadge, "ActiveTab"); regStroke(ebStroke, "Border")
+
+    EyeBadgeLbl = Instance.new("TextLabel")
+    EyeBadgeLbl.Size = UDim2.fromScale(1, 1)
+    EyeBadgeLbl.BackgroundTransparency = 1
+    EyeBadgeLbl.Font = Enum.Font.GothamBold
+    EyeBadgeLbl.Text = "1 / " .. tostring(#EYE_TYPES) .. "  •  TAP TO CYCLE"
+    EyeBadgeLbl.TextColor3 = T.AccentSoft
+    EyeBadgeLbl.TextSize = 8.5
+    EyeBadgeLbl.Parent = EyeBadge
+    regText(EyeBadgeLbl, "AccentSoft")
+
     EyeTitleLbl = Instance.new("TextLabel")
-    EyeTitleLbl.Size = UDim2.fromOffset(150, 20)
-    EyeTitleLbl.Position = UDim2.new(0, 16, 0, 22)
+    EyeTitleLbl.Size = UDim2.new(1, -170, 0, 22)
+    EyeTitleLbl.Position = UDim2.new(0, 16, 0, 38)
     EyeTitleLbl.BackgroundTransparency = 1
     EyeTitleLbl.Font = Enum.Font.GothamBold
     EyeTitleLbl.Text = "Rinnegan"
     EyeTitleLbl.TextColor3 = T.Text
-    EyeTitleLbl.TextSize = 14
+    EyeTitleLbl.TextSize = 16
     EyeTitleLbl.TextXAlignment = Enum.TextXAlignment.Left
     EyeTitleLbl.Parent = EyeCard
     regText(EyeTitleLbl, "Text")
 
     EyeSubLbl = Instance.new("TextLabel")
-    EyeSubLbl.Size = UDim2.fromOffset(150, 16)
-    EyeSubLbl.Position = UDim2.new(0, 16, 0, 42)
+    EyeSubLbl.Size = UDim2.new(1, -170, 0, 16)
+    EyeSubLbl.Position = UDim2.new(0, 16, 0, 60)
     EyeSubLbl.BackgroundTransparency = 1
     EyeSubLbl.Font = Enum.Font.Gotham
     EyeSubLbl.Text = "Complete Awakening"
     EyeSubLbl.TextColor3 = T.SubText
-    EyeSubLbl.TextSize = 11
+    EyeSubLbl.TextSize = 11.5
     EyeSubLbl.TextXAlignment = Enum.TextXAlignment.Left
     EyeSubLbl.Parent = EyeCard
     regText(EyeSubLbl, "SubText")
 
     local EyeFrame = Instance.new("Frame")
-    EyeFrame.Size = UDim2.fromOffset(120, 62)
-    EyeFrame.Position = UDim2.fromScale(0.5, 0.5)
-    EyeFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+    EyeFrame.Size = UDim2.fromOffset(124, 68)
+    EyeFrame.Position = UDim2.new(1, -16, 0.5, 0)
+    EyeFrame.AnchorPoint = Vector2.new(1, 0.5)
     EyeFrame.BackgroundColor3 = Color3.fromHex("#090412")
     EyeFrame.BorderSizePixel = 0
     EyeFrame.ClipsDescendants = true
     EyeFrame.Parent = EyeCard
-    addCorner(EyeFrame, 32)
+    addCorner(EyeFrame, 34)
     local mainEyeGlow = addStroke(EyeFrame, T.AccentSoft, 1.8, 0.25)
     regStroke(mainEyeGlow, "AccentSoft")
 
@@ -1797,10 +2436,33 @@ function RinneganUI:CreateWindow(opts)
     end))
 
     MinBtn.MouseButton1Click:Connect(function() win:Minimize() end)
-    CloseBtn.MouseButton1Click:Connect(function() win:Destroy() end)
+    CloseBtn.MouseButton1Click:Connect(function()
+        if not closeArmed then
+            closeArmed = true
+            CloseBtn.BackgroundColor3 = T.Danger
+            CloseStroke.Color = T.Danger
+            closeIconWrap.Visible = false
+            CloseBtn.Text = "?"
+            CloseBtn.TextColor3 = Color3.fromHex("#FFFFFF")
+            CloseBtn.Font = Enum.Font.GothamBold
+            CloseBtn.TextSize = 14
+            win:Notify(hubTitle, "Tap X again to unload", 2.2)
+            task.delay(2.5, function()
+                if closeArmed and CloseBtn and CloseBtn.Parent then
+                    closeArmed = false
+                    CloseBtn.Text = ""
+                    closeIconWrap.Visible = true
+                    CloseBtn.BackgroundColor3 = T.Card
+                    CloseStroke.Color = T.Border
+                end
+            end)
+        else
+            win:Destroy()
+        end
+    end)
 
     win:SelectTab("Home")
-    playSFX(RinneganUI.Sounds.SharinganSFX, 1.0, 0.7) -- Pop-up SFX on first open
+    playSFX(RinneganUI.Sounds.SharinganSFX, 1.0, 0.7)
     win:Notify(hubTitle, "Detected: " .. gameInfo.Name, 3.0)
     return win
 end
